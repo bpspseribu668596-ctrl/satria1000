@@ -59,7 +59,7 @@ export default function TransferKeluarDetail() {
   const [deletedItemIds, setDeletedItemIds] = useState<number[]>([]);
 
   const canEdit = Boolean(
-    user?.role?.some((r: string) => ["admin", "operator", "verifikator", "penanggungjawab"].includes(r))
+    user?.role?.some((r: string) => ["admin", "operator", "kasubbag"].includes(r))
   );
   const isAdmin = canEdit;
 

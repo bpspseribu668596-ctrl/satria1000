@@ -28,10 +28,9 @@ export default function Login() {
 
   const demoUsers = [
     { nip: "admin", pass: "admin123", role: "Administrator" },
-    { nip: "verifikator", pass: "verif123", role: "Verifikator" },
-    { nip: "penanggungjawab", pass: "super123", role: "Penanggung Jawab" },
-    { nip: "pegawai", pass: "test123", role: "Pegawai" },
     { nip: "operator", pass: "oper123", role: "Operator" },
+    { nip: "kasubbag", pass: "kasub123", role: "Kasubbag" },
+    { nip: "user", pass: "user123", role: "User" },
   ];
 
   return (

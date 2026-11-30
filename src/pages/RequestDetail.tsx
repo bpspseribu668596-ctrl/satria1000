@@ -5,7 +5,7 @@ import { db, type Request, type User, type Settings, type RequestItem, type ATKI
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { WORK_UNIT_OPTIONS } from "../lib/workUnits";
+import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import {
   ArrowLeft,
   CheckCircle,
@@ -100,7 +100,7 @@ export default function RequestDetail() {
       setEditedItems(JSON.parse(JSON.stringify(req.items)));
       setEditRequesterId(req.requester_id);
       const reqUser = usrs.find((u: User) => u.id === req.requester_id);
-      setEditFungsiBagian(req.fungsi_bagian || reqUser?.work_unit || "");
+      setEditFungsiBagian(req.fungsi_bagian || reqUser?.bagian || "");
       setEditDocumentDate(req.document_date || req.submission_date || new Date().toISOString().split("T")[0]);
       setEditBookDate(req.book_date || req.submission_date || new Date().toISOString().split("T")[0]);
       setEditLocation(req.submission_location || "Kepulauan Seribu");
@@ -151,7 +151,7 @@ export default function RequestDetail() {
           name: u.name,
           nip: u.nip || "",
           signature: u.signature,
-          workUnit: u.work_unit || "",
+          workUnit: u.bagian || "",
           sourceRole: "Profil User",
         });
       }
@@ -170,7 +170,7 @@ export default function RequestDetail() {
             name: name,
             nip: nip,
             signature: r.requester_signature,
-            workUnit: u?.work_unit || r.fungsi_bagian || "",
+            workUnit: u?.bagian || r.fungsi_bagian || "",
             sourceRole: "Pemohon",
           });
         }
@@ -184,8 +184,8 @@ export default function RequestDetail() {
             name: u.name,
             nip: u.nip || "",
             signature: r.verifier_signature,
-            workUnit: u.work_unit || "Verifikator",
-            sourceRole: "Verifikator",
+            workUnit: u.bagian || "Operator",
+            sourceRole: "Operator",
           });
         }
       }
@@ -198,8 +198,8 @@ export default function RequestDetail() {
             name: u.name,
             nip: u.nip || "",
             signature: r.supervisor_signature,
-            workUnit: u.work_unit || "Penanggung Jawab",
-            sourceRole: "Penanggung Jawab",
+            workUnit: u.bagian || "Kasubbag",
+            sourceRole: "Kasubbag",
           });
         }
       }
@@ -534,7 +534,7 @@ export default function RequestDetail() {
       const curU = users.find(u => u.id === editRequesterId);
       const name = curU?.name || requester?.name || "Pegawai";
       const nip = curU?.nip || requester?.nip || "";
-      const workUnit = curU?.work_unit || requester?.work_unit || "";
+      const workUnit = curU?.bagian || requester?.bagian || "";
 
       setSignatureBank(prev => {
         const key = curU ? curU.id : 0;
@@ -582,8 +582,8 @@ export default function RequestDetail() {
   const supervisor = getUser(request.supervisor_id);
 
   const isAdmin = user?.role?.includes("admin");
-  const isVerifier = user?.role?.some((r) => ["verifikator"].includes(r));
-  const isSupervisor = user?.role?.some((r) => ["penanggungjawab"].includes(r));
+  const isVerifier = user?.role?.some((r) => ["operator"].includes(r));
+  const isSupervisor = user?.role?.some((r) => ["kasubbag"].includes(r));
 
   const canVerify =
     request.status === "pending_verification" &&
@@ -741,7 +741,7 @@ export default function RequestDetail() {
               <td className="py-0.5 font-semibold text-slate-800">Fungsi / Bagian</td>
               <td className="py-0.5 text-center font-bold">:</td>
               <td className="py-0.5 font-semibold text-black">
-                {editFungsiBagian || effectiveRequester?.work_unit || "-"}
+                {editFungsiBagian || effectiveRequester?.bagian || "-"}
               </td>
             </tr>
             <tr>
@@ -1026,8 +1026,8 @@ export default function RequestDetail() {
                       const newId = Number(e.target.value);
                       setEditRequesterId(newId);
                       const sel = users.find((u) => u.id === newId);
-                      if (sel && sel.work_unit) {
-                        setEditFungsiBagian(sel.work_unit);
+                      if (sel && sel.bagian) {
+                        setEditFungsiBagian(sel.bagian);
                       }
                       // Auto-match tanda tangan jika pegawai ini sudah memiliki data tanda tangan di bank
                       const matched = signatureBank.find(
@@ -1143,7 +1143,7 @@ export default function RequestDetail() {
                     className="w-full text-sm font-semibold text-slate-800 bg-white border border-orange-300 rounded-xl p-2 focus:ring-2 focus:ring-orange-500 focus:outline-none"
                   >
                     <option value="">-- Pilih Fungsi/Bagian --</option>
-                    {WORK_UNIT_OPTIONS.map(u => (
+                    {BAGIAN_OPTIONS.map(u => (
                       <option key={u} value={u}>{u}</option>
                     ))}
                   </select>
@@ -1573,7 +1573,7 @@ export default function RequestDetail() {
                     const newId = Number(e.target.value);
                     setEditRequesterId(newId);
                     const sel = users.find((u) => u.id === newId);
-                    if (sel && sel.work_unit) setEditFungsiBagian(sel.work_unit);
+                    if (sel && sel.bagian) setEditFungsiBagian(sel.bagian);
                   }}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
                 >
@@ -1728,7 +1728,7 @@ export default function RequestDetail() {
                     const newId = Number(e.target.value);
                     setEditRequesterId(newId);
                     const sel = users.find((u) => u.id === newId);
-                    if (sel && sel.work_unit) setEditFungsiBagian(sel.work_unit);
+                    if (sel && sel.bagian) setEditFungsiBagian(sel.bagian);
                   }}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
                 >

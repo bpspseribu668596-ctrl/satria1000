@@ -11,7 +11,6 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NewRequest from "./pages/NewRequest";
 import MyRequests from "./pages/MyRequests";
-import ApprovedRequests from "./pages/ApprovedRequests";
 import AllRequests from "./pages/AllRequests";
 import RequestDetail from "./pages/RequestDetail";
 import Verification from "./pages/Verification";
@@ -33,7 +32,6 @@ import TransferMasukDetail from "./pages/TransferMasukDetail";
 import TransferKeluar from "./pages/TransferKeluar";
 import NewTransferKeluar from "./pages/NewTransferKeluar";
 import TransferKeluarDetail from "./pages/TransferKeluarDetail";
-import InventoryReport from "./pages/InventoryReport";
 
 import PublicVerifyRequest from "./pages/PublicVerifyRequest";
 import PublicVerifyStockCard from "./pages/PublicVerifyStockCard";
@@ -69,34 +67,31 @@ function App() {
             <Route element={<Layout />}>
               <Route path="/app" element={<Dashboard />} />
               <Route path="/app/new-request" element={
-                <ProtectedRoute allowedRoles={["pegawai", "verifikator", "penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<NewRequest />} />
               </Route>
               <Route path="/app/my-requests" element={
-                <ProtectedRoute allowedRoles={["pegawai", "verifikator", "penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<MyRequests />} />
               </Route>
-              <Route path="/app/approved-requests" element={
-                <ProtectedRoute allowedRoles={["operator"]} />
-              }>
-                <Route index element={<ApprovedRequests />} />
-              </Route>
+              {/* /app/approved-requests → redirect ke /app/all-requests */}
+              <Route path="/app/approved-requests" element={<Navigate to="/app/all-requests" replace />} />
               <Route path="/app/all-requests" element={
-                <ProtectedRoute allowedRoles={["verifikator", "penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<AllRequests />} />
               </Route>
               <Route path="/app/request/:id" element={<RequestDetail />} />
               <Route path="/app/requests/:id" element={<RequestDetail />} />
               <Route path="/app/verification" element={
-                <ProtectedRoute allowedRoles={["verifikator", "admin"]} />
+                <ProtectedRoute allowedRoles={["operator", "admin"]} />
               }>
                 <Route index element={<Verification />} />
               </Route>
               <Route path="/app/approval" element={
-                <ProtectedRoute allowedRoles={["penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["kasubbag", "admin"]} />
               }>
                 <Route index element={<Approval />} />
               </Route>
@@ -110,12 +105,12 @@ function App() {
               <Route path="/app/purchases/new" element={<NewPurchase />} />
               <Route path="/app/purchases/:id" element={<PurchaseDetail />} />
               <Route path="/app/atk-requests" element={
-                <ProtectedRoute allowedRoles={["pegawai", "verifikator", "penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<ATKRequests />} />
               </Route>
               <Route path="/app/atk-requests/new" element={
-                <ProtectedRoute allowedRoles={["pegawai", "verifikator", "penanggungjawab", "admin"]} />
+                <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<NewATKRequest />} />
               </Route>
@@ -127,7 +122,6 @@ function App() {
               <Route path="/app/stock-opname" element={<StokOpname />} />
               <Route path="/app/monitoring" element={<Navigate to="/app" replace />} />
               <Route path="/app/stock-card" element={<StockCard />} />
-              <Route path="/app/inventory-report" element={<InventoryReport />} />
               <Route path="/app/transfer-masuk" element={<TransferMasuk />} />
               <Route
                 path="/app/transfer-masuk/new"

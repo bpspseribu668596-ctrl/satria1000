@@ -148,7 +148,7 @@ export default function NewATKRequest() {
 
 No. Dokumen: ${savedRequest.docNumber}
 Pemohon: ${user?.name || ""}
-Unit Kerja: ${user?.work_unit || ""}
+Unit Kerja: ${user?.bagian || ""}
 
 *Daftar Item:*
 ${itemList}

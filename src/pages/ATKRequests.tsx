@@ -16,6 +16,7 @@ import {
   XCircle,
   MessageCircle,
   Trash2,
+  ClipboardCheck,
 } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
@@ -32,7 +33,7 @@ export default function ATKRequests() {
   const [requests, setRequests] = useState<RequestWithItems[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<
-    "all" | "pending" | "approved" | "rejected"
+    "all" | "pending" | "verified" | "approved" | "rejected"
   >("all");
   const [settings, setSettings] = useState<Settings | null>(null);
 
@@ -43,7 +44,7 @@ export default function ATKRequests() {
       if (
         user?.role?.includes("admin") ||
         user?.role?.includes("operator") ||
-        user?.role?.includes("penanggungjawab")
+        user?.role?.includes("kasubbag")
       ) {
         // Admin/Operator/PJ see all requests
         requestData = await db.atk_requests
@@ -144,22 +145,35 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
       case "pending":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-xs font-semibold">
-            <Clock size={14} />
-            Menunggu
+            <Clock size={12} />
+            Menunggu Pemeriksaan
+          </span>
+        );
+      case "verified":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
+            <ClipboardCheck size={12} />
+            Menunggu Kasubbag
           </span>
         );
       case "approved":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
-            <CheckCircle size={14} />
+            <CheckCircle size={12} />
             Disetujui
           </span>
         );
       case "rejected":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">
-            <XCircle size={14} />
+            <XCircle size={12} />
             Ditolak
+          </span>
+        );
+      default:
+        return (
+          <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold">
+            {status}
           </span>
         );
     }
@@ -180,7 +194,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
         <h1 className="text-2xl font-bold text-slate-800">
           {user?.role?.includes("admin") ||
           user?.role?.includes("operator") ||
-          user?.role?.includes("penanggungjawab")
+          user?.role?.includes("kasubbag")
             ? "Permohonan Pengadaan ATK"
             : "Permohonan Pengadaan ATK Saya"}
         </h1>
@@ -194,20 +208,24 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 mb-6">
-        {["all", "pending", "approved", "rejected"].map((status) => (
-          <button 
-            key={status}
-            onClick={() => setFilter(status as typeof filter)}
+      <div className="flex gap-2 mb-6 flex-wrap">
+        {[
+          { key: "all", label: "Semua" },
+          { key: "pending", label: "Menunggu Pemeriksaan" },
+          { key: "verified", label: "Menunggu Kasubbag" },
+          { key: "approved", label: "Disetujui" },
+          { key: "rejected", label: "Ditolak" },
+        ].map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setFilter(key as typeof filter)}
             className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              filter === status
+              filter === key
                 ? "bg-blue-600 text-white"
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
-            {status === "all"
-              ? "Semua"
-              : status.charAt(0).toUpperCase() + status.slice(1)}
+            {label}
           </button>
         ))}
       </div>
@@ -230,7 +248,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                   <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                     No Request
                   </th>
-                  {user?.role?.includes("admin") && (
+                  {user?.role?.some(r => ["admin","operator","kasubbag"].includes(r)) && (
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       Pemohon
                     </th>
@@ -261,7 +279,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                         {request.document_number}
                       </div>
                     </td>
-                    {user?.role?.includes("admin") && (
+                    {user?.role?.some(r => ["admin","operator","kasubbag"].includes(r)) && (
                       <td className="px-4 py-3 text-sm text-slate-600">
                         {request.requester_name}
                       </td>
@@ -284,13 +302,16 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                         >
                           <MessageCircle size={18} />
                         </button>
-                        <button 
-                          onClick={(e) => handleDelete(e, request)}
-                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                          title="Hapus Request"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                        {/* Hanya bisa dihapus jika masih pending dan oleh user sendiri atau admin */}
+                        {(request.status === "pending" && (request.requester_id === user?.id || user?.role?.includes("admin"))) && (
+                          <button 
+                            onClick={(e) => handleDelete(e, request)}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                            title="Hapus Request"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

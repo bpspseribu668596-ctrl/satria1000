@@ -18,7 +18,6 @@ import {
   ClipboardCheck,
   ArrowDownLeft,
   ArrowUpRight,
-  FileSpreadsheet,
   Inbox,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -45,35 +44,35 @@ const navItems: NavItem[] = [
   {
     type: "section",
     label: "Beranda",
-    roles: ["pegawai", "verifikator", "operator", "penanggungjawab", "admin"],
+    roles: ["user", "operator", "kasubbag", "admin"],
   },
   {
     type: "link",
     to: "/app",
     icon: LayoutDashboard,
     label: "Dashboard",
-    roles: ["pegawai", "verifikator", "operator", "penanggungjawab", "admin"],
+    roles: ["user", "operator", "kasubbag", "admin"],
   },
 
   // 2. PERMINTAAN ATK
   {
     type: "section",
     label: "Permintaan ATK",
-    roles: ["pegawai", "verifikator", "penanggungjawab", "admin"],
+    roles: ["user", "operator", "kasubbag", "admin"],
   },
   {
     type: "link",
     to: "/app/atk-requests",
     icon: PlusCircle,
     label: "Permohonan Pengadaan ATK",
-    roles: ["pegawai", "verifikator", "penanggungjawab", "admin"],
+    roles: ["user", "operator", "kasubbag", "admin"],
   },
   {
     type: "link",
     to: "/app/my-requests",
     icon: Inbox,
     label: "Permintaan Saya",
-    roles: ["pegawai", "verifikator", "penanggungjawab", "admin"],
+    roles: ["user", "operator", "kasubbag", "admin"],
     childPaths: ["/app/new-request"],
   },
   {
@@ -81,105 +80,91 @@ const navItems: NavItem[] = [
     to: "/app/all-requests",
     icon: FileText,
     label: "Semua Permintaan",
-    roles: ["verifikator", "penanggungjawab", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/approved-requests",
-    icon: CheckCircle,
-    label: "Permintaan Disetujui",
-    roles: ["operator"],
+    roles: ["operator", "kasubbag", "admin"],
   },
 
   // 3. VERIFIKASI & PERSETUJUAN
   {
     type: "section",
     label: "Verifikasi & Persetujuan",
-    roles: ["verifikator", "penanggungjawab", "admin"],
+    roles: ["operator", "kasubbag", "admin"],
   },
   {
     type: "link",
     to: "/app/verification",
     icon: ListChecks,
     label: "Verifikasi",
-    roles: ["verifikator", "admin"],
+    roles: ["operator", "admin"],
   },
   {
     type: "link",
     to: "/app/approval",
     icon: ShieldCheck,
     label: "Persetujuan",
-    roles: ["penanggungjawab", "admin"],
+    roles: ["kasubbag", "admin"],
   },
 
   // 4. PENGELOLAAN PERSEDIAAN
   {
     type: "section",
     label: "Pengelolaan Persediaan",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/atk-items",
     icon: Package,
     label: "Master ATK",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/initial-balance",
     icon: CircleDollarSign,
     label: "Saldo Awal",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/purchases",
     icon: ShoppingCart,
     label: "Pembelian",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/transfer-masuk",
     icon: ArrowDownLeft,
     label: "Transfer Masuk",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/transfer-keluar",
     icon: ArrowUpRight,
     label: "Transfer Keluar",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
   {
     type: "link",
     to: "/app/stock-opname",
     icon: ClipboardCheck,
     label: "Stok Opname",
-    roles: ["admin", "operator", "penanggungjawab"],
+    roles: ["admin", "operator"],
   },
 
   // 5. MONITORING & LAPORAN
   {
     type: "section",
     label: "Monitoring & Laporan",
-    roles: ["admin", "operator", "penanggungjawab", "verifikator"],
+    roles: ["admin", "operator", "kasubbag"],
   },
   {
     type: "link",
     to: "/app/stock-card",
     icon: ClipboardList,
     label: "Kartu Kendali",
-    roles: ["admin", "operator", "penanggungjawab"],
-  },
-  {
-    type: "link",
-    to: "/app/inventory-report",
-    icon: FileSpreadsheet,
-    label: "Laporan Persediaan",
-    roles: ["admin", "operator", "penanggungjawab", "verifikator"],
+    roles: ["admin", "operator", "kasubbag"],
   },
 
   // 6. ADMINISTRASI
@@ -217,9 +202,8 @@ export default function Layout() {
   const roleDisplayName: Record<string, string> = {
     admin: "Administrator",
     operator: "Operator",
-    pegawai: "Pegawai",
-    verifikator: "Verifikator",
-    penanggungjawab: "Penanggung Jawab",
+    user: "User",
+    kasubbag: "Kasubbag",
   };
 
   const getUserRolesDisplay = () => {
@@ -290,11 +274,11 @@ export default function Layout() {
             const isRequestDetailActive = isRequestDetail && (() => {
               const roles = (user?.role || []) as string[];
               if (item.to === "/app/my-requests")
-                return roles.includes("pegawai") && !roles.some(r => ["admin","verifikator","penanggungjawab","operator"].includes(r));
+                return roles.includes("user") && !roles.some(r => ["admin","operator","kasubbag"].includes(r));
               if (item.to === "/app/approved-requests")
-                return roles.includes("operator") && !roles.some(r => ["admin","verifikator","penanggungjawab"].includes(r));
+                return roles.includes("operator") && !roles.some(r => ["admin","kasubbag"].includes(r));
               if (item.to === "/app/all-requests")
-                return roles.some(r => ["admin","verifikator","penanggungjawab"].includes(r));
+                return roles.some(r => ["admin","operator","kasubbag"].includes(r));
               return false;
             })();
             return (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { db, type User, hashPassword } from "../lib/db";
-import { WORK_UNIT_OPTIONS } from "../lib/workUnits";
+import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import {
@@ -24,16 +24,15 @@ export default function Users() {
     username: "",
     name: "",
     password: "",
-    role: ["pegawai"] as User["role"],
-    work_unit: "",
+    role: ["user"] as User["role"],
+    bagian: "",
   });
 
   const roleLabels: Record<string, string> = {
     admin: "Administrator",
     operator: "Operator",
-    pegawai: "Pegawai",
-    verifikator: "Verifikator",
-    penanggungjawab: "Penanggungjawab",
+    user: "User",
+    kasubbag: "Kasubbag",
   };
 
   useEffect(() => {
@@ -57,8 +56,8 @@ export default function Users() {
       username: "",
       name: "",
       password: "",
-      role: ["pegawai"],
-      work_unit: "",
+      role: ["user"],
+      bagian: "",
     });
     setEditingId(null);
   };
@@ -70,7 +69,7 @@ export default function Users() {
       name: user.name,
       password: "", // Don't show hash
       role: user.role,
-      work_unit: user.work_unit,
+      bagian: user.bagian,
     });
     setEditingId(user.id!);
     setShowModal(true);
@@ -85,7 +84,7 @@ export default function Users() {
         username: form.username,
         name: form.name,
         role: form.role,
-        work_unit: form.work_unit,
+        bagian: form.bagian,
       };
 
       if (form.password) {
@@ -138,7 +137,7 @@ export default function Users() {
       NIP: u.nip,
       NAMA: u.name,
       ROLE: u.role.join(", "),
-      "UNIT KERJA": u.work_unit,
+      "BAGIAN": u.bagian,
       USERNAME: u.username,
       PASSWORD: "",
     }));
@@ -165,16 +164,22 @@ export default function Users() {
         const username = String(row.USERNAME || nip || "");
         if (!username) continue;
 
-        const roles = String(row.ROLE || "pegawai")
+        const roles = String(row.ROLE || "user")
           .split(",")
           .map((r) => r.trim().toLowerCase())
+          // support legacy role names during import
+          .map((r) => {
+            if (r === "pegawai") return "user";
+            if (r === "verifikator") return "operator";
+            if (r === "penanggungjawab") return "kasubbag";
+            return r;
+          })
           .filter((r) =>
             [
               "admin",
               "operator",
-              "pegawai",
-              "verifikator",
-              "penanggungjawab",
+              "user",
+              "kasubbag",
             ].includes(r),
           ) as User["role"];
 
@@ -186,8 +191,8 @@ export default function Users() {
         const userData: any = {
           nip: nip || (existing?.nip ?? ""),
           name: row.NAMA || existing?.name || "User Baru",
-          role: roles.length > 0 ? roles : (existing?.role ?? ["pegawai"]),
-          work_unit: row["UNIT KERJA"] || existing?.work_unit || "",
+          role: roles.length > 0 ? roles : (existing?.role ?? ["user"]),
+          bagian: row["BAGIAN"] || existing?.bagian || "",
         };
 
         if (row.PASSWORD) {
@@ -274,7 +279,7 @@ export default function Users() {
                 Role
               </th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">
-                Unit Kerja
+                Bagian
               </th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">
                 Aksi
@@ -302,7 +307,7 @@ export default function Users() {
                   </div>
                 </td>
                 <td className="px-5 py-4 text-slate-600">
-                  {user.work_unit || "-"}
+                  {user.bagian || "-"}
                 </td>
                 <td className="px-5 py-4">
                   <div className="flex gap-2">
@@ -411,15 +416,15 @@ export default function Users() {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">
-                  Unit Kerja
+                  Bagian
                 </label>
                 <select
-                  value={form.work_unit}
-                  onChange={(e) => setForm({ ...form, work_unit: e.target.value })}
+                  value={form.bagian}
+                  onChange={(e) => setForm({ ...form, bagian: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="">-- Pilih Unit Kerja --</option>
-                  {WORK_UNIT_OPTIONS.map((u) => (
+                  <option value="">-- Pilih Bagian --</option>
+                  {BAGIAN_OPTIONS.map((u) => (
                     <option key={u} value={u}>{u}</option>
                   ))}
                 </select>

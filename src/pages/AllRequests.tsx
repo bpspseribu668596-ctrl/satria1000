@@ -48,7 +48,7 @@ interface ParsedImportDoc {
   user_id: number;
   user_name: string;
   user_nip: string;
-  work_unit: string;
+  bagian: string;
   signature: string | null;
   is_duplicate: boolean;
   has_invalid_user: boolean;
@@ -71,7 +71,7 @@ interface UniqueRequester {
   username: string;
   name: string;
   nip: string;
-  work_unit: string;
+  bagian: string;
   signature: string | null;
   total_docs: number;
 }
@@ -116,7 +116,7 @@ export default function AllRequests() {
   // Operator hanya lihat permintaan yang sudah approved (read-only)
   const isOperatorOnly =
     user?.role?.length === 1 && user.role[0] === "operator"
-    || (user?.role?.includes("operator") && !user.role.some((r: string) => ["admin", "verifikator", "penanggungjawab"].includes(r)));
+    || (user?.role?.includes("operator") && !user.role.some((r: string) => ["admin", "kasubbag"].includes(r)));
 
   const [requests, setRequests] = useState<Request[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -124,6 +124,7 @@ export default function AllRequests() {
   const [atkItems, setAtkItems] = useState<ATKItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [statusTab, setStatusTab] = useState<"all" | "pending_verification" | "verified" | "approved" | "rejected">("all");
 
   // SAKTI Register Export States
   const [showSaktiModal, setShowSaktiModal] = useState(false);
@@ -238,8 +239,8 @@ export default function AllRequests() {
   const canManage =
     !isOperatorOnly &&
     (user?.role?.includes("admin") ||
-    user?.role?.includes("verifikator") ||
-    user?.role?.includes("penanggungjawab"));
+    user?.role?.includes("operator") ||
+    user?.role?.includes("kasubbag"));
 
   const statusLabels: Record<string, string> = {
     pending_verification: "Menunggu Verifikasi",
@@ -258,6 +259,10 @@ export default function AllRequests() {
   };
 
   const getDocBookDate = (r: Request) => (r.book_date || r.submission_date || r.document_date || "").slice(0, 10);
+
+  const displayedRequests = statusTab === "all"
+    ? requests
+    : requests.filter(r => r.status === statusTab);
 
   const filteredExportRequests = requests.filter((r) => {
     const d = getDocBookDate(r);
@@ -531,7 +536,7 @@ export default function AllRequests() {
         NIP: u.nip || "",
         NAMA: u.name || "",
         ROLE: Array.isArray(u.role) ? u.role.join(", ") : u.role || "",
-        "UNIT KERJA": u.work_unit || "",
+        "BAGIAN": u.bagian || "",
         USERNAME: u.username || "",
       }));
       const ws2 = XLSX.utils.json_to_sheet(userData);
@@ -722,7 +727,7 @@ export default function AllRequests() {
           user_id: matchedUser?.id || 0,
           user_name: matchedUser?.name || (docUsername ? `User (${docUsername}) Tidak Ditemukan` : "Tanpa Username"),
           user_nip: matchedUser?.nip || "",
-          work_unit: matchedUser?.work_unit || "",
+          work_unit: matchedUser?.bagian || "",
           signature: userSig,
           is_duplicate: isDuplicate,
           has_invalid_user: hasInvalidUser,
@@ -805,7 +810,7 @@ export default function AllRequests() {
             username: doc.username,
             name: doc.user_name,
             nip: doc.user_nip,
-            work_unit: doc.work_unit,
+            bagian: doc.bagian,
             signature: doc.signature,
             total_docs: 1,
           });
@@ -1025,7 +1030,7 @@ export default function AllRequests() {
           document_date: doc.document_date,
           book_date: doc.book_date,
           submission_location: city,
-          fungsi_bagian: doc.work_unit || null,
+          fungsi_bagian: doc.bagian || null,
           requester_signature: finalSig || null,
           requester_notes: `${doc.user_name}${doc.user_nip ? ` (${doc.user_nip})` : ""}`,
           created_at: now,
@@ -1106,7 +1111,6 @@ export default function AllRequests() {
             Daftar seluruh formulir pengajuan ATK pegawai
           </p>
         </div>
-
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
             {/* Download Template Button */}
@@ -1174,6 +1178,34 @@ export default function AllRequests() {
         )}
       </div>
 
+      {/* ── Filter Tab Status ── */}
+      <div className="flex gap-2 mb-4 flex-wrap">
+        {[
+          { key: "all",                  label: "Semua" },
+          { key: "pending_verification", label: "Menunggu Verifikasi" },
+          { key: "verified",             label: "Terverifikasi" },
+          { key: "approved",             label: "Disetujui" },
+          { key: "rejected",             label: "Ditolak" },
+        ].map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setStatusTab(key as typeof statusTab)}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
+              statusTab === key
+                ? "bg-blue-600 text-white shadow-sm"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            {label}
+            <span className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full ${
+              statusTab === key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+            }`}>
+              {key === "all" ? requests.length : requests.filter(r => r.status === key).length}
+            </span>
+          </button>
+        ))}
+      </div>
+
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -1200,14 +1232,14 @@ export default function AllRequests() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {requests.length === 0 ? (
+              {displayedRequests.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-slate-500 text-sm">
                     Belum ada pengajuan ATK
                   </td>
                 </tr>
               ) : (
-                requests.map((req) => (
+                displayedRequests.map((req) => (
                   <tr key={req.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-5 py-4">
                       <Link
@@ -1524,7 +1556,7 @@ export default function AllRequests() {
                             <td className="px-3 py-2.5 font-mono text-indigo-700 font-medium">
                               @{reqUser.username}
                             </td>
-                            <td className="px-3 py-2.5 text-slate-600">{reqUser.work_unit || "-"}</td>
+                            <td className="px-3 py-2.5 text-slate-600">{reqUser.bagian || "-"}</td>
                             <td className="px-3 py-2.5 text-center font-bold text-slate-700">
                               {reqUser.total_docs} Dok
                             </td>

@@ -4,7 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { db, type Request, type User, type ATKItem } from "../lib/db";
 import { ArrowLeft, Plus, Trash2, Save, X, Search } from "lucide-react";
 import { UNIT_OPTIONS } from "../lib/units";
-import { WORK_UNIT_OPTIONS } from "../lib/workUnits";
+import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 
@@ -31,7 +31,7 @@ export default function EditRequest() {
 
   // Editable fields
   const [items, setItems] = useState<EditableItem[]>([]);
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState("Kepulauan Seribu");
   const [submissionDate, setSubmissionDate] = useState("");
   const [fungsiBagian, setFungsiBagian] = useState("");
   const [requesterName, setRequesterName] = useState("");
@@ -67,7 +67,7 @@ export default function EditRequest() {
     setFungsiBagian(req.fungsi_bagian || "");
     setRequesterName(user?.name || "");
     setRequesterNIP(user?.nip || "");
-    setWorkUnit(user?.work_unit || "");
+    setWorkUnit(user?.bagian || "");
 
     // Load master items and stock
     const [masterItems, pItems, requests, rItems, requestsNew, initialBalances, tMasukItems, tKeluarItems] = await Promise.all([
@@ -207,7 +207,6 @@ export default function EditRequest() {
     const validItems = items.filter((i) => i.name.trim() && i.quantity > 0);
 
     if (validItems.length === 0) { await alert("Minimal harus ada 1 item yang valid"); return; }
-    if (!location.trim()) { await alert("Lokasi pengajuan harus diisi"); return; }
     if (!requesterName.trim()) { await alert("Nama pegawai harus diisi"); return; }
 
     setSaving(true);
@@ -216,7 +215,7 @@ export default function EditRequest() {
         await db.users.update(requester.id, {
           name: requesterName,
           nip: requesterNIP,
-          work_unit: workUnit,
+          bagian: workUnit,
         });
       }
 
@@ -329,15 +328,12 @@ export default function EditRequest() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Lokasi Pengajuan <span className="text-red-500">*</span>
+                Lokasi Pengajuan
               </label>
-              <input 
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
-                required
-              />
+              <div className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600">
+                Kepulauan Seribu
+              </div>
+              <input type="hidden" value={location} />
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -349,7 +345,7 @@ export default function EditRequest() {
                 className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
               >
                 <option value="">-- Pilih Fungsi/Bagian --</option>
-                {WORK_UNIT_OPTIONS.map(u => (
+                {BAGIAN_OPTIONS.map(u => (
                   <option key={u} value={u}>{u}</option>
                 ))}
               </select>

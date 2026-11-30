@@ -163,7 +163,7 @@ export function buildRequestHtml(
 
         <td style="padding: 2px 0; font-weight: 600; color: #1e293b;">Fungsi / Bagian</td>
         <td style="padding: 2px 0; text-align: center; font-weight: bold;">:</td>
-        <td style="padding: 2px 0; font-weight: 600;">${req.fungsi_bagian || requester?.work_unit || "-"}</td>
+        <td style="padding: 2px 0; font-weight: 600;">${req.fungsi_bagian || requester?.bagian || "-"}</td>
       </tr>
       <tr>
         <td style="padding: 2px 0; font-weight: 600; color: #1e293b;">Lokasi Pengajuan</td>

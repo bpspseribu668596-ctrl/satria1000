@@ -36,7 +36,7 @@ async function initializeDatabase() {
       name VARCHAR(255) NOT NULL,
       password_hash VARCHAR(255),
       role TEXT,
-      work_unit VARCHAR(255),
+      bagian VARCHAR(255),
       signature LONGTEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`,
@@ -233,6 +233,13 @@ async function initializeDatabase() {
     await addColumnIfNotExists("transfer_keluar", "document_date", "VARCHAR(50)");
     await addColumnIfNotExists("transfer_keluar", "book_date", "VARCHAR(50)");
     await addColumnIfNotExists("users", "signature", "LONGTEXT");
+    await addColumnIfNotExists("users", "bagian", "VARCHAR(255)");
+    // Backfill bagian from work_unit for existing rows
+    await pool.query(`UPDATE users SET bagian = work_unit WHERE (bagian IS NULL OR bagian = '') AND work_unit IS NOT NULL AND work_unit != ''`).catch(() => {});
+    // ATK Requests: two-stage review columns
+    await addColumnIfNotExists("atk_requests", "operator_id", "INT");
+    await addColumnIfNotExists("atk_requests", "operator_notes", "TEXT");
+    await addColumnIfNotExists("atk_requests", "operator_checked_at", "VARCHAR(50)");
 
     // Backfill empty document_date and book_date from existing dates
     await pool.query(`UPDATE requests SET document_date = submission_date WHERE (document_date IS NULL OR document_date = '') AND submission_date IS NOT NULL`).catch(() => {});
@@ -246,15 +253,72 @@ async function initializeDatabase() {
 
     console.log("Database tables initialized successfully!");
 
-    // Seed default admin if no users exist
+    // Seed default users if table is empty
     const [rows] = await pool.query("SELECT COUNT(*) as count FROM users");
     if (rows[0].count === 0) {
-      await pool.query(
-        "INSERT INTO users (nip, username, name, password_hash, role, work_unit) VALUES (?, ?, ?, ?, ?, ?)",
-        ["123456", "admin", "Administrator", "admin123", '["admin", "operator", "verifikator"]', "BPS KEPULAUAN SERIBU"]
-      );
-      console.log("Default admin account seeded.");
+      const defaultUsers = [
+        { nip: "xxx.1",   username: "alfhonso",   name: "Alfhonso Triantoro",        password_hash: "admin123",    role: '["admin"]',    bagian: "Subbagian Umum" },
+        { nip: "xxx.2",   username: "taufan",     name: "Muhammad Taufan",           password_hash: "kasubbag123", role: '["kasubbag"]', bagian: "Subbagian Umum" },
+        { nip: "xxx.3",   username: "irvan",      name: "Muchamad Irvan",            password_hash: "operator123", role: '["operator"]', bagian: "Subbagian Umum" },
+        { nip: "user001", username: "partomuan",  name: "Partomuan Hutapea",         password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Sosial" },
+        { nip: "user002", username: "akmal",      name: "Akmal",                     password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Produksi" },
+        { nip: "user003", username: "lukman",     name: "Lukman Hakim",              password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Distribusi" },
+        { nip: "user004", username: "rahma",      name: "Mohamad Rahma Wahyudi",     password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Nerwilis" },
+        { nip: "user005", username: "hendrik",    name: "Hendrik",                   password_hash: "user123",     role: '["user"]',     bagian: "Subbagian Umum" },
+        { nip: "user006", username: "khuzaimah",  name: "Khuzaimah Putri",           password_hash: "user123",     role: '["user"]',     bagian: "Fungsi IPDS" },
+        { nip: "user007", username: "azwir",      name: "Azwir",                     password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Sosial" },
+        { nip: "user008", username: "ikah",       name: "Ikah Atikah",               password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Distribusi" },
+        { nip: "user009", username: "idris",      name: "Mohamad Idris",             password_hash: "user123",     role: '["user"]',     bagian: "Fungsi IPDS" },
+        { nip: "user010", username: "loria",      name: "Loria Sara Paais",          password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Nerwilis" },
+        { nip: "user011", username: "citra",      name: "Citra Baskoro",             password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Produksi" },
+        { nip: "user012", username: "rizki",      name: "Rizki Hadiman",             password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Sosial" },
+        { nip: "user013", username: "marwan",     name: "Marwan Wahyudin",           password_hash: "user123",     role: '["user"]',     bagian: "Fungsi IPDS" },
+        { nip: "user014", username: "devi",       name: "Devi Yanti",                password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Nerwilis" },
+        { nip: "user015", username: "fauzan",     name: "Fauzan Jodie Aldrian",      password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Produksi" },
+        { nip: "user016", username: "triutami",   name: "Tri Utami",                 password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Distribusi" },
+        { nip: "user017", username: "rafii",      name: "Muhammad Rafii Al Muflih",  password_hash: "user123",     role: '["user"]',     bagian: "Fungsi Sosial" },
+      ];
+
+      for (const u of defaultUsers) {
+        await pool.query(
+          "INSERT INTO users (nip, username, name, password_hash, role, bagian) VALUES (?, ?, ?, ?, ?, ?)",
+          [u.nip, u.username, u.name, u.password_hash, u.role, u.bagian]
+        );
+      }
+      console.log(`Seeded ${defaultUsers.length} default users.`);
     }
+
+    // --- ROLE MIGRATION: Migrate old roles to new roles ---
+    // pegawai         → user
+    // verifikator     → operator
+    // penanggungjawab → kasubbag
+    const [existingUsers] = await pool.query("SELECT id, role FROM users");
+    for (const u of existingUsers) {
+      let roleArr = u.role;
+      try {
+        if (typeof roleArr === 'string') roleArr = JSON.parse(roleArr);
+      } catch(e) {
+        roleArr = [roleArr];
+      }
+      if (!Array.isArray(roleArr)) roleArr = [roleArr];
+
+      const oldRoles = ['pegawai', 'verifikator', 'penanggungjawab'];
+      const hasOldRole = roleArr.some(r => oldRoles.includes(r));
+      if (!hasOldRole) continue; // already migrated, skip
+
+      const newRoles = roleArr.map(r => {
+        if (r === 'pegawai') return 'user';
+        if (r === 'verifikator') return 'operator';
+        if (r === 'penanggungjawab') return 'kasubbag';
+        return r; // keep 'admin' and 'operator' as-is
+      });
+      // Deduplicate in case user had both 'operator' and 'verifikator'
+      const deduped = [...new Set(newRoles)];
+      await pool.query("UPDATE users SET role = ? WHERE id = ?", [JSON.stringify(deduped), u.id]);
+      console.log(`Migrated roles for user id=${u.id}: ${JSON.stringify(roleArr)} → ${JSON.stringify(deduped)}`);
+    }
+    console.log("Role migration check complete.");
+
   } catch (error) {
     console.error("Database initialization error:", error);
   }
@@ -309,7 +373,7 @@ app.post(["/api/login", "/login"], async (req, res) => {
       username: String(user.username || user.nip),
       name: user.name,
       role: role,
-      work_unit: user.work_unit,
+      bagian: user.bagian,
       created_at: user.created_at,
     };
 

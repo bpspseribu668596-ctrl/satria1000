@@ -33,7 +33,7 @@ export default function Dashboard() {
 
   // Stok — hanya untuk role yang relevan
   const canViewStock = user?.role?.some((r) =>
-    ["admin", "operator", "penanggungjawab"].includes(r)
+    ["admin", "operator", "kasubbag"].includes(r)
   );
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [stockFilter, setStockFilter] = useState("");
@@ -113,7 +113,7 @@ export default function Dashboard() {
   }, [user, authLoading]);
 
   const isPrivilegedRole = user?.role?.some((r) =>
-    ["admin", "operator", "penanggungjawab", "verifikator"].includes(r)
+    ["admin", "operator", "kasubbag"].includes(r)
   );
   const myRequests = isPrivilegedRole
     ? requests
@@ -173,7 +173,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
-        {user?.role?.includes("pegawai") && (
+        {user?.role?.includes("user") && (
           <Link
             to="/app/new-request"
             className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
@@ -225,7 +225,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── AKSI CEPAT ROLE ── */}
-      {(user?.role?.includes("verifikator") || user?.role?.includes("admin")) && (
+      {(user?.role?.includes("operator") || user?.role?.includes("admin")) && (
         <Link
           to="/app/verification"
           className="block bg-white rounded-2xl border border-slate-200 p-5 hover:border-yellow-400 transition-colors"
@@ -242,7 +242,7 @@ export default function Dashboard() {
         </Link>
       )}
 
-      {(user?.role?.includes("penanggungjawab") || user?.role?.includes("admin")) && (
+      {(user?.role?.includes("kasubbag") || user?.role?.includes("admin")) && (
         <Link
           to="/app/approval"
           className="block bg-white rounded-2xl border border-slate-200 p-5 hover:border-blue-400 transition-colors"
@@ -287,7 +287,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ── MONITORING STOK (hanya admin/operator/penanggungjawab) ── */}
+      {/* ── MONITORING STOK (hanya admin/operator/kasubbag) ── */}
       {canViewStock && (
         <>
           <div className="flex items-center gap-3 pt-2">

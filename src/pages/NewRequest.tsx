@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import SignatureCanvas from "react-signature-canvas";
 import { useAuth } from "../context/AuthContext";
 import { db, type ATKItem, type Settings } from "../lib/db";
-import { Plus, Trash2, X, Search } from "lucide-react";
-import { WORK_UNIT_OPTIONS } from "../lib/workUnits";
+import { Plus, Trash2, X, Search, PackagePlus, AlertCircle, CheckCircle, Save } from "lucide-react";
+import { BAGIAN_OPTIONS } from "../lib/workUnits";
+import { UNIT_OPTIONS } from "../lib/units";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 
@@ -37,13 +38,20 @@ export default function NewRequest() {
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [searchQuery, setSearchQuery] = useState("");
 
+  // --- State: Modal Permohonan Barang Baru ---
+  const [showNewItemRequestModal, setShowNewItemRequestModal] = useState(false);
+  const [newItemRows, setNewItemRows] = useState<{ item_name: string; unit: string; quantity: number }[]>([{ item_name: "", unit: "pcs", quantity: 1 }]);
+  const [newItemReason, setNewItemReason] = useState("");
+  const [savingNewItemRequest, setSavingNewItemRequest] = useState(false);
+  const [newItemRequestSaved, setNewItemRequestSaved] = useState(false);
+
   useEffect(() => {
     loadData();
     if (user) {
       setSelectedRequesterId(user.id);
       setRequesterName(user.name || "");
       setRequesterNIP(user.nip || "");
-      if (user.work_unit) setFungsiBagian(user.work_unit);
+      if (user.bagian) setFungsiBagian(user.bagian);
     }
   }, [user]);
 
@@ -169,7 +177,7 @@ export default function NewRequest() {
     if (sel) {
       setRequesterName(sel.name);
       setRequesterNIP(sel.nip || "");
-      if (sel.work_unit) setFungsiBagian(sel.work_unit);
+      if (sel.bagian) setFungsiBagian(sel.bagian);
     }
   };
 
@@ -179,6 +187,59 @@ export default function NewRequest() {
     i.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     (i.item_code && i.item_code.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  // Buka modal permohonan barang baru, teruskan nama yang dicari sebagai baris pertama
+  const openNewItemRequestModal = () => {
+    setNewItemRows([{ item_name: searchQuery.trim(), unit: "pcs", quantity: 1 }]);
+    setNewItemReason("");
+    setNewItemRequestSaved(false);
+    setShowNewItemRequestModal(true);
+  };
+
+  const handleSubmitNewItemRequest = async () => {
+    if (!user) return;
+    const validRows = newItemRows.filter(r => r.item_name.trim() && r.quantity > 0);
+    if (!validRows.length) { await alert("Isi minimal 1 nama barang"); return; }
+    setSavingNewItemRequest(true);
+    try {
+      const date = new Date();
+      const dateStr = date.toISOString().split("T")[0].replace(/-/g, "");
+      const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const docNumber = `REQ-${dateStr}-${random}`;
+
+      const requestId = await db.atk_requests.add({
+        document_number: docNumber,
+        requester_id: user.id!,
+        reason: newItemReason.trim() || "-",
+        reference_link: null,
+        fungsi_bagian: fungsiBagian || user.bagian || null,
+        status: "pending",
+        reviewed_by: null,
+        reviewed_at: null,
+        review_notes: null,
+        created_at: new Date().toISOString(),
+      });
+
+      for (const row of validRows) {
+        await db.atk_request_items.add({
+          request_id: requestId as number,
+          item_name: row.item_name.trim(),
+          category: "",
+          unit: row.unit,
+          quantity: row.quantity,
+          is_new_item: true,
+          final_item_name: null,
+          atk_item_id: null,
+        });
+      }
+
+      setNewItemRequestSaved(true);
+    } catch (err) {
+      await alert("Gagal menyimpan: " + (err as Error).message);
+    } finally {
+      setSavingNewItemRequest(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,7 +299,10 @@ export default function NewRequest() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">Lokasi Pengajuan</label>
-                <input type="text" placeholder="Lokasi (misal: Kepulauan Seribu)" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" required />
+                <div className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600">
+                  Kepulauan Seribu
+                </div>
+                <input type="hidden" value={location} />
               </div>
             </div>
 
@@ -257,7 +321,7 @@ export default function NewRequest() {
                   >
                     {users.map(u => (
                       <option key={u.id} value={u.id}>
-                        {u.name} - {u.work_unit || "Pegawai"} ({u.nip})
+                        {u.name} - {u.bagian || "Pegawai"} ({u.nip})
                       </option>
                     ))}
                   </select>
@@ -292,7 +356,7 @@ export default function NewRequest() {
                     required
                   >
                     <option value="">-- Pilih Fungsi/Bagian --</option>
-                    {WORK_UNIT_OPTIONS.map(u => (
+                    {BAGIAN_OPTIONS.map(u => (
                       <option key={u} value={u}>{u}</option>
                     ))}
                   </select>
@@ -359,7 +423,30 @@ export default function NewRequest() {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
-              {filteredItems.length === 0 ? <div className="text-center py-10 text-slate-400 italic">Benda tidak ditemukan...</div> :
+              {filteredItems.length === 0 ? (
+                <div className="text-center py-8 space-y-4">
+                  <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
+                    <AlertCircle size={28} className="text-amber-500" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-700">Barang tidak ditemukan</p>
+                    {searchQuery.trim() && (
+                      <p className="text-sm text-slate-400 mt-1">
+                        "<span className="font-semibold text-slate-600">{searchQuery}</span>" belum ada di katalog ATK
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openNewItemRequestModal}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-md shadow-blue-100"
+                  >
+                    <PackagePlus size={18} />
+                    Ajukan Permohonan Barang Baru
+                  </button>
+                  <p className="text-xs text-slate-400">Permohonan akan diperiksa Operator dan disetujui Kasubbag</p>
+                </div>
+              ) :
                 filteredItems.map((item: any) => (
                   <button key={item.id} onClick={() => selectItem(item)} className="w-full p-4 hover:bg-blue-50 rounded-2xl transition-all text-left flex items-center justify-between group">
                     <div>
@@ -374,6 +461,163 @@ export default function NewRequest() {
                 ))
               }
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Permohonan Barang Baru */}
+      {showNewItemRequestModal && (
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-blue-50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                  <PackagePlus size={20} className="text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-lg">Permohonan Barang Baru</h3>
+                  <p className="text-xs text-slate-500">Barang akan diproses Operator & disetujui Kasubbag</p>
+                </div>
+              </div>
+              {!newItemRequestSaved && (
+                <button onClick={() => setShowNewItemRequestModal(false)} className="p-2 hover:bg-white rounded-full text-slate-400">
+                  <X size={22} />
+                </button>
+              )}
+            </div>
+
+            {newItemRequestSaved ? (
+              /* Sukses */
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center gap-5">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                  <CheckCircle size={36} className="text-green-600" />
+                </div>
+                <div>
+                  <h4 className="text-xl font-black text-slate-800 mb-1">Permohonan Terkirim!</h4>
+                  <p className="text-sm text-slate-500">Permohonan barang baru sudah masuk dan menunggu review Operator.</p>
+                </div>
+                <button
+                  onClick={() => { setShowNewItemRequestModal(false); setShowItemModal(false); }}
+                  className="w-full py-3 bg-slate-100 text-slate-700 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
+                >
+                  Lanjut Isi Permintaan
+                </button>
+              </div>
+            ) : (
+              /* Form */
+              <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                {/* Daftar Barang */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="text-sm font-bold text-slate-700">Daftar Barang yang Dimohonkan</label>
+                    <button
+                      type="button"
+                      onClick={() => setNewItemRows([...newItemRows, { item_name: "", unit: "pcs", quantity: 1 }])}
+                      className="text-xs text-blue-600 font-bold flex items-center gap-1 hover:underline"
+                    >
+                      <Plus size={14} /> Tambah Baris
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {newItemRows.map((row, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={row.item_name}
+                          onChange={e => {
+                            const updated = [...newItemRows];
+                            updated[idx].item_name = e.target.value;
+                            setNewItemRows(updated);
+                          }}
+                          placeholder="Nama barang..."
+                          className="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:outline-none rounded-xl text-sm font-medium"
+                          autoFocus={idx === 0}
+                        />
+                        <select
+                          value={row.unit}
+                          onChange={e => {
+                            const updated = [...newItemRows];
+                            updated[idx].unit = e.target.value;
+                            setNewItemRows(updated);
+                          }}
+                          className="w-20 px-2 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:outline-none rounded-xl text-sm text-center"
+                        >
+                          {UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
+                        </select>
+                        <input
+                          type="number"
+                          min={1}
+                          value={row.quantity}
+                          onChange={e => {
+                            const updated = [...newItemRows];
+                            updated[idx].quantity = Number(e.target.value) || 1;
+                            setNewItemRows(updated);
+                          }}
+                          className="w-16 px-2 py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:outline-none rounded-xl text-sm text-center font-bold"
+                        />
+                        <button
+                          type="button"
+                          disabled={newItemRows.length === 1}
+                          onClick={() => setNewItemRows(newItemRows.filter((_, i) => i !== idx))}
+                          className="p-2 text-slate-300 hover:text-red-500 disabled:opacity-30 transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-2">Kolom: Nama Barang · Satuan · Jumlah</p>
+                </div>
+
+                {/* Alasan */}
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">
+                    Alasan / Keterangan <span className="text-slate-400 font-normal">(opsional)</span>
+                  </label>
+                  <textarea
+                    value={newItemReason}
+                    onChange={e => setNewItemReason(e.target.value)}
+                    rows={3}
+                    placeholder="Jelaskan kebutuhan barang ini..."
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:outline-none rounded-xl text-sm resize-none"
+                  />
+                </div>
+
+                {/* Info */}
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
+                  <AlertCircle size={16} className="text-amber-500 mt-0.5 shrink-0" />
+                  <p className="text-xs text-amber-700">
+                    Barang yang diajukan <strong>tidak langsung</strong> ditambahkan ke katalog. Perlu review Operator dan persetujuan Kasubbag terlebih dahulu.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Footer */}
+            {!newItemRequestSaved && (
+              <div className="p-5 border-t border-slate-100 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowNewItemRequestModal(false)}
+                  className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmitNewItemRequest}
+                  disabled={savingNewItemRequest}
+                  className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {savingNewItemRequest
+                    ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                    : <Save size={16} />
+                  }
+                  {savingNewItemRequest ? "Menyimpan..." : "Kirim Permohonan"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
