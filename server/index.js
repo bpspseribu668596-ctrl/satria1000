@@ -240,6 +240,7 @@ async function initializeDatabase() {
     await addColumnIfNotExists("atk_requests", "operator_id", "INT");
     await addColumnIfNotExists("atk_requests", "operator_notes", "TEXT");
     await addColumnIfNotExists("atk_requests", "operator_checked_at", "VARCHAR(50)");
+    await addColumnIfNotExists("atk_requests", "estimated_ready_date", "VARCHAR(50)");
 
     // Backfill empty document_date and book_date from existing dates
     await pool.query(`UPDATE requests SET document_date = submission_date WHERE (document_date IS NULL OR document_date = '') AND submission_date IS NOT NULL`).catch(() => {});

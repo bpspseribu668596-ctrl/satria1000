@@ -3,7 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
   FileText,
-  CheckCircle,
   ListChecks,
   ShieldCheck,
   Users as UsersIcon,
@@ -108,14 +107,14 @@ const navItems: NavItem[] = [
   {
     type: "section",
     label: "Pengelolaan Persediaan",
-    roles: ["admin", "operator"],
+    roles: ["admin", "operator", "kasubbag"],
   },
   {
     type: "link",
     to: "/app/atk-items",
     icon: Package,
     label: "Master ATK",
-    roles: ["admin", "operator"],
+    roles: ["admin", "operator", "kasubbag"],
   },
   {
     type: "link",
@@ -275,8 +274,6 @@ export default function Layout() {
               const roles = (user?.role || []) as string[];
               if (item.to === "/app/my-requests")
                 return roles.includes("user") && !roles.some(r => ["admin","operator","kasubbag"].includes(r));
-              if (item.to === "/app/approved-requests")
-                return roles.includes("operator") && !roles.some(r => ["admin","kasubbag"].includes(r));
               if (item.to === "/app/all-requests")
                 return roles.some(r => ["admin","operator","kasubbag"].includes(r));
               return false;

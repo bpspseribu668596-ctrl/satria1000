@@ -113,11 +113,6 @@ export default function AllRequests() {
   const { user } = useAuth();
   const { dialogState, closeDialog, alert } = useDialog();
 
-  // Operator hanya lihat permintaan yang sudah approved (read-only)
-  const isOperatorOnly =
-    user?.role?.length === 1 && user.role[0] === "operator"
-    || (user?.role?.includes("operator") && !user.role.some((r: string) => ["admin", "kasubbag"].includes(r)));
-
   const [requests, setRequests] = useState<Request[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -174,12 +169,7 @@ export default function AllRequests() {
 
   const loadData = async () => {
     try {
-      let reqs = await db.requests.orderBy("created_at").reverse().toArray();
-
-      // Operator hanya melihat permintaan yang sudah disetujui
-      if (isOperatorOnly) {
-        reqs = reqs.filter((r: { status: string; }) => r.status === "approved");
-      }
+      const reqs = await db.requests.orderBy("created_at").reverse().toArray();
 
       const [usrs, sett, items] = await Promise.all([
         db.users.toArray(),
@@ -237,10 +227,9 @@ export default function AllRequests() {
   };
 
   const canManage =
-    !isOperatorOnly &&
-    (user?.role?.includes("admin") ||
+    user?.role?.includes("admin") ||
     user?.role?.includes("operator") ||
-    user?.role?.includes("kasubbag"));
+    user?.role?.includes("kasubbag");
 
   const statusLabels: Record<string, string> = {
     pending_verification: "Menunggu Verifikasi",

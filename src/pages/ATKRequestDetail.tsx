@@ -18,8 +18,9 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
-import { useDialog } from "../hooks/useDialog";
+import { UNIT_OPTIONS } from "../lib/units";
 import Dialog from "../components/Dialog";
+import { useDialog } from "../hooks/useDialog";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -38,9 +39,15 @@ export default function ATKRequestDetail() {
   const [loading, setLoading] = useState(true);
   const [editingItems, setEditingItems] = useState<ATKRequestItem[]>([]);
   const [operatorNotes, setOperatorNotes] = useState("");
+  const [estimatedReadyDate, setEstimatedReadyDate] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
   const [processing, setProcessing] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
+
+  // State editable Kasubbag
+  const [editReason, setEditReason] = useState("");
+  const [editReferenceLinks, setEditReferenceLinks] = useState<string[]>([""]);
+  const [editEstimatedDate, setEditEstimatedDate] = useState("");
 
   useEffect(() => {
     loadRequest();
@@ -78,6 +85,15 @@ export default function ATKRequestDetail() {
 
     setEditingItems(items);
     setLoading(false);
+
+    // Init state editable Kasubbag
+    setEditReason(requestData.reason || "");
+    setEditReferenceLinks(
+      requestData.reference_link
+        ? requestData.reference_link.split("\n").filter(Boolean)
+        : [""]
+    );
+    setEditEstimatedDate(requestData.estimated_ready_date || "");
   };
 
   const updateEditingItem = (index: number, field: keyof ATKRequestItem, value: string) => {
@@ -105,6 +121,7 @@ export default function ATKRequestDetail() {
         operator_id: user.id!,
         operator_notes: operatorNotes.trim() || null,
         operator_checked_at: new Date().toISOString(),
+        estimated_ready_date: estimatedReadyDate || null,
       });
 
       await alert("Permohonan berhasil diperiksa dan diteruskan ke Kasubbag.");
@@ -116,6 +133,23 @@ export default function ATKRequestDetail() {
     }
   };
 
+  // Simpan perubahan form Kasubbag ke DB (alasan, referensi, estimasi, item)
+  const saveKasubbagEdits = async () => {
+    for (const item of editingItems) {
+      await db.atk_request_items.update(item.id!, {
+        final_item_name: (item.final_item_name || item.item_name).trim(),
+        unit: item.unit,
+        quantity: item.quantity,
+      });
+    }
+    const combinedLinks = editReferenceLinks.map(l => l.trim()).filter(Boolean).join("\n");
+    await db.atk_requests.update(request!.id!, {
+      reason: editReason.trim() || request!.reason,
+      reference_link: combinedLinks || null,
+      estimated_ready_date: editEstimatedDate || null,
+    });
+  };
+
   // Kasubbag: setujui → status: approved, item masuk Master ATK
   const handleApprove = async () => {
     if (!request || !user) return;
@@ -123,6 +157,8 @@ export default function ATKRequestDetail() {
     if (!ok) return;
     setProcessing(true);
     try {
+      await saveKasubbagEdits();
+
       const existingMaster = await db.atk_items.toArray();
       const masterNames = new Set(existingMaster.map((m: any) => m.name.toLowerCase()));
       let addedCount = 0;
@@ -174,6 +210,8 @@ export default function ATKRequestDetail() {
     if (!ok) return;
     setProcessing(true);
     try {
+      await saveKasubbagEdits();
+
       await db.atk_requests.update(request.id!, {
         status: "rejected",
         reviewed_by: user.id!,
@@ -238,13 +276,14 @@ export default function ATKRequestDetail() {
 
   const isOperator = user?.role?.some(r => ["operator", "admin"].includes(r));
   const isKasubbag = user?.role?.some(r => ["kasubbag", "admin"].includes(r));
+  const isUser = !isOperator && !isKasubbag;
 
   // Operator bisa periksa jika status masih pending
   const canOperatorVerify = isOperator && request.status === "pending";
   // Kasubbag bisa setujui/tolak jika sudah diperiksa operator (verified)
   const canKasubbagDecide = isKasubbag && request.status === "verified";
-  // Operator bisa edit nama barang saat status pending
-  const canEditItems = isOperator && request.status === "pending";
+  // Operator bisa edit nama barang saat status pending, Kasubbag saat verified
+  const canEditItems = (isOperator && request.status === "pending") || (isKasubbag && request.status === "verified");
 
   return (
     <div className="space-y-6">
@@ -328,20 +367,61 @@ export default function ATKRequestDetail() {
 
         <div className="pt-4 border-t border-slate-100">
           <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Alasan Permohonan</p>
-          <p className="text-slate-700 text-sm">{request.reason}</p>
+          {canKasubbagDecide ? (
+            <textarea
+              value={editReason}
+              onChange={e => setEditReason(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-sm resize-none"
+            />
+          ) : (
+            <p className="text-slate-700 text-sm">{request.reason}</p>
+          )}
         </div>
 
-        {request.reference_link && (
+        {(request.reference_link || canKasubbagDecide) && (
           <div className="pt-4 border-t border-slate-100">
             <p className="text-xs text-slate-400 font-semibold uppercase mb-2">Link Referensi</p>
-            <div className="flex flex-col gap-1.5">
-              {request.reference_link.split("\n").filter(Boolean).map((link, idx) => (
-                <a key={idx} href={link.startsWith("http") ? link : `https://${link}`} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-blue-600 hover:underline text-sm font-medium w-fit">
-                  <ExternalLink size={14} /> {link}
-                </a>
-              ))}
-            </div>
+            {canKasubbagDecide ? (
+              <div className="space-y-2">
+                {editReferenceLinks.map((link, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="url"
+                      value={link}
+                      onChange={e => {
+                        const updated = [...editReferenceLinks];
+                        updated[idx] = e.target.value;
+                        setEditReferenceLinks(updated);
+                      }}
+                      placeholder="https://contoh.com/referensi"
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-sm"
+                    />
+                    {editReferenceLinks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setEditReferenceLinks(editReferenceLinks.filter((_, i) => i !== idx))}
+                        className="p-1.5 text-red-400 hover:text-red-600"
+                      >✕</button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setEditReferenceLinks([...editReferenceLinks, ""])}
+                  className="text-xs text-blue-600 font-semibold hover:underline"
+                >+ Tambah Link</button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {request.reference_link?.split("\n").filter(Boolean).map((link, idx) => (
+                  <a key={idx} href={link.startsWith("http") ? link : `https://${link}`} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-blue-600 hover:underline text-sm font-medium w-fit">
+                    <ExternalLink size={14} /> {link}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -354,6 +434,104 @@ export default function ATKRequestDetail() {
           </button>
         </div>
       </div>
+
+      {/* ── INFO STATUS UNTUK USER ── */}
+      {isUser && (
+        <>
+          {request.status === "pending" && (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-5 flex items-start gap-4">
+              <div className="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center shrink-0">
+                <Clock size={20} className="text-yellow-600" />
+              </div>
+              <div>
+                <p className="font-bold text-slate-800">Menunggu Pemeriksaan Operator</p>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  Permohonan Anda sedang dalam antrean untuk diperiksa oleh Operator.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {request.status === "verified" && (
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 flex items-start gap-4">
+              <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                <ClipboardCheck size={20} className="text-blue-600" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold text-slate-800">Sudah Diperiksa Operator — Menunggu Persetujuan Kasubbag</p>
+                <p className="text-sm text-slate-500">
+                  Operator telah memeriksa permohonan Anda dan meneruskannya ke Kasubbag.
+                </p>
+                {request.estimated_ready_date && (
+                  <div className="flex items-center gap-2 mt-2">
+                    <Clock size={15} className="text-blue-500 shrink-0" />
+                    <p className="text-sm text-blue-800">
+                      Estimasi barang tersedia:{" "}
+                      <strong>
+                        {new Date(request.estimated_ready_date).toLocaleDateString("id-ID", {
+                          day: "numeric", month: "long", year: "numeric",
+                        })}
+                      </strong>
+                    </p>
+                  </div>
+                )}
+                {request.operator_notes && (
+                  <p className="text-sm text-slate-600 mt-1 italic">"{request.operator_notes}"</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {request.status === "approved" && (
+            <div className="bg-green-50 border border-green-200 rounded-2xl p-5 flex items-start gap-4">
+              <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
+                <CheckCircle size={20} className="text-green-600" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold text-slate-800">Permohonan Disetujui</p>
+                <p className="text-sm text-slate-500">
+                  Kasubbag telah menyetujui permohonan Anda. Barang akan segera ditambahkan ke katalog ATK.
+                </p>
+                {request.estimated_ready_date && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <Clock size={15} className="text-green-500 shrink-0" />
+                    <p className="text-sm text-green-800">
+                      Estimasi tersedia:{" "}
+                      <strong>
+                        {new Date(request.estimated_ready_date).toLocaleDateString("id-ID", {
+                          day: "numeric", month: "long", year: "numeric",
+                        })}
+                      </strong>
+                    </p>
+                  </div>
+                )}
+                {request.review_notes && (
+                  <p className="text-sm text-slate-600 mt-1 italic">"{request.review_notes}"</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {request.status === "rejected" && (
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-4">
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center shrink-0">
+                <XCircle size={20} className="text-red-600" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold text-slate-800">Permohonan Ditolak</p>
+                {request.review_notes && (
+                  <p className="text-sm text-slate-700">
+                    Alasan: <span className="italic">"{request.review_notes}"</span>
+                  </p>
+                )}
+                <p className="text-xs text-slate-400 mt-1">
+                  Anda dapat mengajukan permohonan baru dengan informasi yang lebih lengkap.
+                </p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {/* Daftar Item */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -394,14 +572,52 @@ export default function ATKRequestDetail() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-sm text-slate-600 text-center">{item.unit}</td>
-                  <td className="px-4 py-3 text-sm font-semibold text-slate-800 text-right">{item.quantity}</td>
+                  <td className="px-4 py-3 text-sm text-slate-600 text-center">
+                    {canKasubbagDecide ? (
+                      <select
+                        value={item.unit}
+                        onChange={e => updateEditingItem(index, "unit", e.target.value)}
+                        className="w-24 px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-center focus:border-blue-500 focus:outline-none bg-white"
+                      >
+                        {UNIT_OPTIONS.map(u => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </select>
+                    ) : item.unit}
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-slate-800 text-right">
+                    {canKasubbagDecide ? (
+                      <input
+                        type="number"
+                        min={1}
+                        value={item.quantity}
+                        onChange={e => updateEditingItem(index, "quantity", e.target.value)}
+                        className="w-20 px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-right font-bold focus:border-blue-500 focus:outline-none"
+                      />
+                    ) : item.quantity}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* ── INFO KASUBBAG: Menunggu Operator ── */}
+      {isKasubbag && request.status === "pending" && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex items-start gap-4">
+          <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
+            <Clock size={20} className="text-amber-600" />
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-800 mb-1">Menunggu Pemeriksaan Operator</h2>
+            <p className="text-sm text-slate-600">
+              Permohonan ini belum diperiksa oleh Operator. Setelah Operator meneruskan, 
+              Anda akan dapat memberikan keputusan persetujuan atau penolakan.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* ── AKSI OPERATOR: Periksa ── */}
       {canOperatorVerify && (
@@ -414,6 +630,21 @@ export default function ATKRequestDetail() {
               <h2 className="font-bold text-slate-800">Pemeriksaan Operator</h2>
               <p className="text-xs text-slate-500">Edit nama barang jika perlu, lalu teruskan ke Kasubbag.</p>
             </div>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Estimasi Barang Tersedia <span className="text-slate-400 font-normal">(opsional)</span>
+            </label>
+            <input
+              type="date"
+              value={estimatedReadyDate}
+              onChange={e => setEstimatedReadyDate(e.target.value)}
+              min={new Date().toISOString().split("T")[0]}
+              className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-sm"
+            />
+            <p className="text-xs text-slate-400 mt-1">
+              Isi jika barang perlu waktu pengadaan sebelum bisa disetujui Kasubbag
+            </p>
           </div>
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -455,10 +686,28 @@ export default function ATKRequestDetail() {
           </div>
 
           {/* Catatan operator jika ada */}
-          {request.operator_notes && (
-            <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
-              <p className="text-xs font-bold text-blue-700 mb-1">Catatan Operator ({request.operator_name}):</p>
-              <p className="text-sm text-blue-800">{request.operator_notes}</p>
+          {(request.operator_notes || request.estimated_ready_date) && (
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 space-y-2">
+              <p className="text-xs font-bold text-blue-700 uppercase tracking-wide">
+                Hasil Pemeriksaan Operator ({request.operator_name})
+              </p>
+              {(request.estimated_ready_date || editEstimatedDate) && (
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Clock size={15} className="text-blue-500 shrink-0" />
+                    <span className="text-xs font-semibold text-blue-700">Estimasi barang tersedia:</span>
+                  </div>
+                  <input
+                    type="date"
+                    value={editEstimatedDate}
+                    onChange={e => setEditEstimatedDate(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-blue-200 bg-white focus:border-blue-500 focus:outline-none text-sm"
+                  />
+                </div>
+              )}
+              {request.operator_notes && (
+                <p className="text-sm text-blue-800">{request.operator_notes}</p>
+              )}
             </div>
           )}
 
