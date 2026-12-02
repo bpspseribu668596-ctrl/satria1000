@@ -39,20 +39,17 @@ export default function ATKRequests() {
 
   const loadRequests = async () => {
     try {
+      // Setiap user hanya melihat permohonan miliknya sendiri
       let requestData: ATKRequest[];
 
-      if (
-        user?.role?.includes("admin") ||
-        user?.role?.includes("operator") ||
-        user?.role?.includes("kasubbag")
-      ) {
-        // Admin/Operator/PJ see all requests
+      if (user?.role?.includes("admin")) {
+        // Admin tetap bisa melihat semua permohonan
         requestData = await db.atk_requests
           .orderBy("created_at")
           .reverse()
           .toArray();
       } else {
-        // Pemohon sees only their own requests
+        // Semua role (user, operator, kasubbag) hanya melihat permohonan sendiri
         requestData = await db.atk_requests
           .where("requester_id")
           .equals(user?.id || 0)
@@ -192,10 +189,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-slate-800">
-          {user?.role?.includes("admin") ||
-          user?.role?.includes("operator") ||
-          user?.role?.includes("kasubbag")
-            ? "Permohonan Pengadaan ATK"
+          {user?.role?.includes("admin")
+            ? "Semua Permohonan Pengadaan ATK"
             : "Permohonan Pengadaan ATK Saya"}
         </h1>
         <button 
@@ -248,7 +243,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                   <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                     No Request
                   </th>
-                  {user?.role?.some(r => ["admin","operator","kasubbag"].includes(r)) && (
+                  {user?.role?.includes("admin") && (
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       Pemohon
                     </th>
@@ -279,7 +274,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                         {request.document_number}
                       </div>
                     </td>
-                    {user?.role?.some(r => ["admin","operator","kasubbag"].includes(r)) && (
+                    {user?.role?.includes("admin") && (
                       <td className="px-4 py-3 text-sm text-slate-600">
                         {request.requester_name}
                       </td>

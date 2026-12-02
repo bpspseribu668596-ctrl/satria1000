@@ -11,7 +11,6 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NewRequest from "./pages/NewRequest";
 import MyRequests from "./pages/MyRequests";
-import AllRequests from "./pages/AllRequests";
 import RequestDetail from "./pages/RequestDetail";
 import Verification from "./pages/Verification";
 import Approval from "./pages/Approval";
@@ -55,7 +54,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public routes (Dapat diakses langsung saat scan QR Code tanpa login) */}
+          {/* Public routes */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/verify/request/:id" element={<PublicVerifyRequest />} />
@@ -66,6 +65,8 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/app" element={<Dashboard />} />
+
+              {/* Permintaan ATK Harian */}
               <Route path="/app/new-request" element={
                 <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
@@ -76,34 +77,17 @@ function App() {
               }>
                 <Route index element={<MyRequests />} />
               </Route>
-              {/* /app/approved-requests → redirect ke /app/all-requests */}
-              <Route path="/app/approved-requests" element={<Navigate to="/app/all-requests" replace />} />
-              <Route path="/app/all-requests" element={
-                <ProtectedRoute allowedRoles={["operator", "kasubbag", "admin"]} />
-              }>
-                <Route index element={<AllRequests />} />
-              </Route>
               <Route path="/app/request/:id" element={<RequestDetail />} />
               <Route path="/app/requests/:id" element={<RequestDetail />} />
+
+              {/* Verifikasi & Persetujuan Permintaan ATK Harian */}
               <Route path="/app/verification" element={
-                <ProtectedRoute allowedRoles={["operator", "admin"]} />
+                <ProtectedRoute allowedRoles={["operator", "kasubbag", "admin"]} />
               }>
                 <Route index element={<Verification />} />
               </Route>
-              <Route path="/app/approval" element={
-                <ProtectedRoute allowedRoles={["kasubbag", "admin"]} />
-              }>
-                <Route index element={<Approval />} />
-              </Route>
-              <Route path="/app/users" element={
-                <ProtectedRoute allowedRoles={["admin"]} />
-              }>
-                <Route index element={<Users />} />
-              </Route>
-              <Route path="/app/atk-items" element={<ATKItems />} />
-              <Route path="/app/purchases" element={<Purchases />} />
-              <Route path="/app/purchases/new" element={<NewPurchase />} />
-              <Route path="/app/purchases/:id" element={<PurchaseDetail />} />
+
+              {/* Permohonan Pengadaan ATK */}
               <Route path="/app/atk-requests" element={
                 <ProtectedRoute allowedRoles={["user", "operator", "kasubbag", "admin"]} />
               }>
@@ -114,32 +98,41 @@ function App() {
               }>
                 <Route index element={<NewATKRequest />} />
               </Route>
-              <Route
-                path="/app/atk-requests/:id"
-                element={<ATKRequestDetail />}
-              />
+              <Route path="/app/atk-requests/:id" element={<ATKRequestDetail />} />
+
+              {/* Persetujuan Permohonan Pengadaan ATK (Kasubbag) */}
+              <Route path="/app/approval" element={
+                <ProtectedRoute allowedRoles={["operator", "kasubbag", "admin"]} />
+              }>
+                <Route index element={<Approval />} />
+              </Route>
+
+              {/* Administrasi */}
+              <Route path="/app/users" element={
+                <ProtectedRoute allowedRoles={["admin"]} />
+              }>
+                <Route index element={<Users />} />
+              </Route>
+
+              {/* Pengelolaan Persediaan */}
+              <Route path="/app/atk-items" element={<ATKItems />} />
+              <Route path="/app/purchases" element={<Purchases />} />
+              <Route path="/app/purchases/new" element={<NewPurchase />} />
+              <Route path="/app/purchases/:id" element={<PurchaseDetail />} />
               <Route path="/app/initial-balance" element={<SaldoAwal />} />
               <Route path="/app/stock-opname" element={<StokOpname />} />
-              <Route path="/app/monitoring" element={<Navigate to="/app" replace />} />
               <Route path="/app/stock-card" element={<StockCard />} />
               <Route path="/app/transfer-masuk" element={<TransferMasuk />} />
-              <Route
-                path="/app/transfer-masuk/new"
-                element={<NewTransferMasuk />}
-              />
-              <Route
-                path="/app/transfer-masuk/:id"
-                element={<TransferMasukDetail />}
-              />
+              <Route path="/app/transfer-masuk/new" element={<NewTransferMasuk />} />
+              <Route path="/app/transfer-masuk/:id" element={<TransferMasukDetail />} />
               <Route path="/app/transfer-keluar" element={<TransferKeluar />} />
-              <Route
-                path="/app/transfer-keluar/new"
-                element={<NewTransferKeluar />}
-              />
-              <Route
-                path="/app/transfer-keluar/:id"
-                element={<TransferKeluarDetail />}
-              />
+              <Route path="/app/transfer-keluar/new" element={<NewTransferKeluar />} />
+              <Route path="/app/transfer-keluar/:id" element={<TransferKeluarDetail />} />
+
+              {/* Legacy redirects */}
+              <Route path="/app/all-requests" element={<Navigate to="/app/verification" replace />} />
+              <Route path="/app/approved-requests" element={<Navigate to="/app/verification" replace />} />
+              <Route path="/app/monitoring" element={<Navigate to="/app" replace />} />
             </Route>
           </Route>
 

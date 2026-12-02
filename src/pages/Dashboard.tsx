@@ -173,7 +173,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
-        {user?.role?.includes("user") && (
+        {!user?.role?.includes("admin") && (
           <Link
             to="/app/new-request"
             className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"

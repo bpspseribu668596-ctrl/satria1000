@@ -18,7 +18,7 @@ export default function MyRequests() {
         .toArray();
 
       // Urutkan terbaru di atas berdasarkan created_at
-      all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      all.sort((a: { created_at: string | number | Date; }, b: { created_at: string | number | Date; }) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
       setRequests(all || []);
     } catch (err) {
@@ -67,7 +67,7 @@ export default function MyRequests() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Permintaan Saya</h1>
+        <h1 className="text-2xl font-bold text-slate-800">Permintaan ATK Saya</h1>
         <Link
           to="/app/new-request"
           className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"

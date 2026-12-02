@@ -2,7 +2,6 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
-  FileText,
   ListChecks,
   ShieldCheck,
   Users as UsersIcon,
@@ -53,10 +52,32 @@ const navItems: NavItem[] = [
     roles: ["user", "operator", "kasubbag", "admin"],
   },
 
-  // 2. PERMINTAAN ATK
+  // 2. PERMINTAAN ATK HARIAN
   {
     type: "section",
+    label: "Permintaan",
+    roles: ["user", "operator", "kasubbag", "admin"],
+  },
+  {
+    type: "link",
+    to: "/app/my-requests",
+    icon: Inbox,
     label: "Permintaan ATK",
+    roles: ["user", "operator", "kasubbag", "admin"],
+    childPaths: ["/app/new-request"],
+  },
+  {
+    type: "link",
+    to: "/app/verification",
+    icon: ListChecks,
+    label: "Verifikasi Permintaan",
+    roles: ["operator", "kasubbag", "admin"],
+  },
+
+  // 3. PERMOHONAN PENGADAAN ATK
+  {
+    type: "section",
+    label: "Permohonan Pengadaan",
     roles: ["user", "operator", "kasubbag", "admin"],
   },
   {
@@ -65,42 +86,14 @@ const navItems: NavItem[] = [
     icon: PlusCircle,
     label: "Permohonan Pengadaan ATK",
     roles: ["user", "operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/my-requests",
-    icon: Inbox,
-    label: "Permintaan Saya",
-    roles: ["user", "operator", "kasubbag", "admin"],
-    childPaths: ["/app/new-request"],
-  },
-  {
-    type: "link",
-    to: "/app/all-requests",
-    icon: FileText,
-    label: "Semua Permintaan",
-    roles: ["operator", "kasubbag", "admin"],
-  },
-
-  // 3. VERIFIKASI & PERSETUJUAN
-  {
-    type: "section",
-    label: "Verifikasi & Persetujuan",
-    roles: ["operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/verification",
-    icon: ListChecks,
-    label: "Verifikasi",
-    roles: ["operator", "admin"],
+    childPaths: ["/app/atk-requests/new"],
   },
   {
     type: "link",
     to: "/app/approval",
     icon: ShieldCheck,
-    label: "Persetujuan",
-    roles: ["kasubbag", "admin"],
+    label: "Verifikasi Pengadaan",
+    roles: ["operator", "kasubbag", "admin"],
   },
 
   // 4. PENGELOLAAN PERSEDIAAN
@@ -273,9 +266,9 @@ export default function Layout() {
             const isRequestDetailActive = isRequestDetail && (() => {
               const roles = (user?.role || []) as string[];
               if (item.to === "/app/my-requests")
-                return roles.includes("user") && !roles.some(r => ["admin","operator","kasubbag"].includes(r));
-              if (item.to === "/app/all-requests")
-                return roles.some(r => ["admin","operator","kasubbag"].includes(r));
+                return true; // semua role yang punya my-requests
+              if (item.to === "/app/verification")
+                return roles.some(r => ["admin","operator"].includes(r));
               return false;
             })();
             return (

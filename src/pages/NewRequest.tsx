@@ -159,7 +159,7 @@ export default function NewRequest() {
     }
   };
 
-  const canSelectRequester = user?.role?.some(r => ["admin", "operator"].includes(r)) ?? false;
+  const canSelectRequester = user?.role?.some(r => ["admin"].includes(r)) ?? false;
   const addItem = () => setItems([...items, { itemId: 0, name: "", quantity: 1, unit: "" }]);
   const removeItem = (i: number) => items.length > 1 && setItems(items.filter((_, idx) => idx !== i));
   const openItemSelector = (i: number) => { setSelectedIndex(i); setSearchQuery(""); setShowItemModal(true); };
