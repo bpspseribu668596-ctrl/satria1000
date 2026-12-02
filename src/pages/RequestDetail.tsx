@@ -944,10 +944,10 @@ export default function RequestDetail() {
               </div>
               <div className="space-y-0.5 leading-tight">
                 <div className="font-bold uppercase tracking-wider text-black text-[8px]">
-                  Verifikasi Keabsahan Naskah Dinas Elektronik &bull; SATRIA BPS Kepulauan Seribu
+                  Verifikasi Keabsahan Naskah Dinas Elektronik &bull; SI-ISMED BPS Kepulauan Seribu
                 </div>
                 <div className="text-slate-700 text-[7.5px]">
-                  Dokumen ini sah dan diterbitkan secara elektronik melalui Sistem SATRIA ATK.
+                  Dokumen ini sah dan diterbitkan secara elektronik melalui Sistem SI-ISMED ATK.
                 </div>
                 <div className="text-[7.5px]">
                   Pindai QR Code di samping atau akses tautan verifikasi:{" "}
@@ -958,7 +958,7 @@ export default function RequestDetail() {
               </div>
             </div>
             <div className="text-right font-mono text-[7px] text-slate-500 shrink-0">
-              <div>SISTEM SATRIA</div>
+              <div>SISTEM SI-ISMED</div>
               <div>BPS KEPULAUAN SERIBU</div>
             </div>
           </div>

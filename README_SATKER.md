@@ -1,7 +1,7 @@
-# PANDUAN DEPLOYMENT & PENGEMBANGAN SATRIA
-### Sistem ATK Terintegrasi & Akurat (SATRIA) - BPS
+# PANDUAN DEPLOYMENT & PENGEMBANGAN SI-ISMED
+### Sistem Manajemen Penyediaan (SI-ISMED) - BPS
 
-Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalankan dan mengembangkan aplikasi SATRIA di lingkungan lokal (Local Development) maupun Server Produksi (cPanel / VPS).
+Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalankan dan mengembangkan aplikasi SI-ISMED di lingkungan lokal (Local Development) maupun Server Produksi (cPanel / VPS).
 
 ---
 
@@ -27,7 +27,7 @@ Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalan
 
 1. Buka MySQL client (phpMyAdmin, DBeaver, HeidiSQL, atau Terminal) dan buat satu database baru kosong:
    ```sql
-   CREATE DATABASE satria_atk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE siismed_atk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 2. Buka terminal, masuk ke folder `server`:
    ```bash
@@ -43,8 +43,8 @@ Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalan
    DB_HOST=localhost
    DB_USER=root
    DB_PASSWORD=password_db_anda
-   DB_NAME=satria_atk
-   JWT_SECRET=rahasia_satria_bps_ganti_dengan_kunci_acak
+   DB_NAME=siismed_atk
+   JWT_SECRET=rahasia_siismed_bps_ganti_dengan_kunci_acak
    ```
 5. Install dependensi backend:
    ```bash
@@ -54,7 +54,7 @@ Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalan
    ```bash
    node index.js
    ```
-   *Catatan: Backend akan otomatis mengeksekusi `CREATE TABLE IF NOT EXISTS` untuk 12 tabel SATRIA saat pertama kali dijalankan.*
+   *Catatan: Backend akan otomatis mengeksekusi `CREATE TABLE IF NOT EXISTS` untuk 12 tabel SI-ISMED saat pertama kali dijalankan.*
 
 ---
 
@@ -85,7 +85,7 @@ Dokumen ini merupakan panduan bagi Tim IT / Pengembang Satker BPS untuk menjalan
 
 ---
 
-## 4. Fitur Utama SATRIA
+## 4. Fitur Utama SI-ISMED
 
 1. **Permohonan & Persetujuan Berjenjang**: Pengajuan ATK oleh pegawai, verifikasi operator, hingga persetujuan PPK/KPA secara digital.
 2. **Sinkronisasi SAKTI**:

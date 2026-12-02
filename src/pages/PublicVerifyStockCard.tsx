@@ -61,7 +61,7 @@ export default function PublicVerifyStockCard() {
       ]);
 
       if (!fetchedItem) {
-        setError("Data kartu kendali barang tidak ditemukan dalam sistem SATRIA.");
+        setError("Data kartu kendali barang tidak ditemukan dalam sistem SI-ISMED.");
         setLoading(false);
         return;
       }
@@ -289,7 +289,7 @@ export default function PublicVerifyStockCard() {
           <div className="w-12 h-12 border-4 border-cyan-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <h2 className="text-lg font-bold text-slate-800">Memverifikasi Kartu Kendali...</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Mengambil data mutasi persediaan SATRIA BPS Kepulauan Seribu
+            Mengambil data mutasi persediaan SI-ISMED BPS Kepulauan Seribu
           </p>
         </div>
       </div>
@@ -309,7 +309,7 @@ export default function PublicVerifyStockCard() {
             to="/login"
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-cyan-600 text-white rounded-xl text-sm font-semibold hover:bg-cyan-700 transition-colors"
           >
-            Masuk ke Aplikasi SATRIA <ArrowRight size={16} />
+            Masuk ke Aplikasi SI-ISMED <ArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -334,7 +334,7 @@ export default function PublicVerifyStockCard() {
                 {settings?.org_name || "BPS Kepulauan Seribu"}
               </h1>
               <p className="text-xs text-cyan-700 font-semibold">
-                Sistem Informasi Pengelolaan ATK (SATRIA)
+                Sistem Informasi Pengelolaan ATK (SI-ISMED)
               </p>
             </div>
           </div>
@@ -354,7 +354,7 @@ export default function PublicVerifyStockCard() {
               KARTU KENDALI PERSEDIAAN DIGITAL
             </h2>
             <p className="text-xs sm:text-sm text-cyan-100 mt-1 max-w-md mx-auto">
-              Dokumen pencatatan mutasi persediaan ini sah dan tercatat secara real-time pada Sistem Basis Data SATRIA
+              Dokumen pencatatan mutasi persediaan ini sah dan tercatat secara real-time pada Sistem Basis Data SI-ISMED
             </p>
           </div>
 

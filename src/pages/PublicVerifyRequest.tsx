@@ -79,7 +79,7 @@ export default function PublicVerifyRequest() {
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center border border-slate-200">
           <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <h2 className="text-lg font-bold text-slate-800">Memverifikasi Dokumen...</h2>
-          <p className="text-xs text-slate-500 mt-1">Menghubungkan ke basis data SATRIA BPS Kepulauan Seribu</p>
+          <p className="text-xs text-slate-500 mt-1">Menghubungkan ke basis data SI-ISMED BPS Kepulauan Seribu</p>
         </div>
       </div>
     );
@@ -98,7 +98,7 @@ export default function PublicVerifyRequest() {
             to="/login"
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
           >
-            Masuk ke Aplikasi SATRIA <ArrowRight size={16} />
+            Masuk ke Aplikasi SI-ISMED <ArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -123,7 +123,7 @@ export default function PublicVerifyRequest() {
                 {settings?.org_name || "BPS Kepulauan Seribu"}
               </h1>
               <p className="text-xs text-blue-600 font-semibold">
-                Sistem Informasi Pengelolaan ATK (SATRIA)
+                Sistem Informasi Pengelolaan ATK (SI-ISMED)
               </p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export default function PublicVerifyRequest() {
               DOKUMEN RESMI TERVERIFIKASI
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100 mt-1 max-w-md mx-auto">
-              Keaslian Formulir Permintaan ATK ini sah dan terdaftar resmi pada Sistem Basis Data SATRIA
+              Keaslian Formulir Permintaan ATK ini sah dan terdaftar resmi pada Sistem Basis Data SI-ISMED
             </p>
           </div>
 
@@ -294,7 +294,7 @@ export default function PublicVerifyRequest() {
               </div>
               <div className="space-y-1 text-center sm:text-left flex-1 min-w-0">
                 <div className="text-xs font-bold text-slate-800">
-                  Tautan Verifikasi Keaslian Sistem SATRIA
+                  Tautan Verifikasi Keaslian Sistem SI-ISMED
                 </div>
                 <div className="text-[11px] font-mono text-blue-600 break-all select-all font-semibold">
                   {currentUrl}

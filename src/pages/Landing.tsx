@@ -74,9 +74,9 @@ export default function Landing() {
               className="h-10 w-10"
             />
             <div>
-              <div className="font-bold text-lg text-slate-900">SATRIA</div>
+              <div className="font-bold text-lg text-slate-900">SI-ISMED</div>
               <div className="text-xs text-slate-500">
-                Sistem ATK Terintegrasi & Akurat
+                Sistem Manajemen Penyediaan
               </div>
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function Landing() {
             <div className="mb-6">
               <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black leading-[0.9] tracking-tight">
                 <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400 bg-clip-text text-transparent">
-                  SATRIA
+                  SI-ISMED
                 </span>
               </h1>
               <div className="flex items-center gap-2 mt-4 mb-3">
@@ -111,7 +111,7 @@ export default function Landing() {
                 <div className="h-[3px] w-4 bg-blue-300 rounded-full" />
               </div>
               <p className="text-sm sm:text-base lg:text-lg font-bold text-slate-600 tracking-[0.2em] uppercase">
-                Sistem ATK Terintegrasi & Akurat
+                Sistem Manajemen Penyediaan
               </p>
               <p className="text-xs sm:text-sm lg:text-base font-semibold text-slate-500 tracking-[0.2em] uppercase mt-1">
                 Badan Pusat Statistik Kepulauan Seribu
@@ -309,7 +309,7 @@ export default function Landing() {
               Fitur <span className="text-blue-600">Unggulan</span>
             </h2>
             <p className="text-slate-600 max-w-xl mx-auto">
-              SATRIA hadir dengan fitur lengkap untuk manajemen ATK yang modern
+              SI-ISMED hadir dengan fitur lengkap untuk manajemen ATK yang modern
               dan efisien
             </p>
           </div>
@@ -491,7 +491,7 @@ export default function Landing() {
                 className="h-8 w-8"
               />
               <span className="text-slate-500 text-sm">
-                © 2025 SATRIA - BPS Kepulauan Seribu
+                © 2025 SI-ISMED - BPS Kepulauan Seribu
               </span>
             </div>
             <div className="flex gap-6 text-sm text-slate-500">
