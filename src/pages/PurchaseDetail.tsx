@@ -419,8 +419,8 @@ export default function PurchaseDetail() {
         {/* KOP RESMI DOKUMEN BPS */}
         <div className="flex items-center gap-4 pb-2 border-b-2 border-black">
           <img
-            src={settings?.logo_url || "/bpslogo.svg"}
-            alt="Logo BPS"
+            src={settings?.logo_url || "/si-ismed-logo.svg"}
+            alt="Logo SI-ISMED"
             className="h-16 w-16 object-contain"
           />
           <div className="flex-1 text-center">

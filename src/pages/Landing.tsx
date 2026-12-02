@@ -69,8 +69,8 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
-              src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg/1160px-Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg.png"
-              alt="Logo BPS"
+              src="/si-ismed-logo.svg"
+              alt="Logo SI-ISMED"
               className="h-10 w-10"
             />
             <div>
@@ -486,8 +486,8 @@ export default function Landing() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <img
-                src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg/1160px-Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg.png"
-                alt="Logo"
+                src="/si-ismed-logo.svg"
+                alt="Logo SI-ISMED"
                 className="h-8 w-8"
               />
               <span className="text-slate-500 text-sm">

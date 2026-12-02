@@ -107,7 +107,7 @@ export default function DeliveryDocument() {
   if (!request) return null;
 
   const isDiserahkan = request.status === "diserahkan";
-  const logoUrl = settings?.logo_url || "/bpslogo.svg";
+  const logoUrl = settings?.logo_url || "/si-ismed-logo.svg";
   const city = settings?.city || "Kepulauan Seribu";
   const deliveryDate = request.delivered_at || new Date().toISOString();
 

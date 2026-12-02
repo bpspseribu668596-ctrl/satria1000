@@ -230,14 +230,14 @@ export default function Layout() {
         {/* Logo */}
         <div className="flex items-center gap-3 p-4 border-b border-white/10 h-16">
           <img
-            src="/bpslogo.svg"
-            alt="Logo"
+            src="/si-ismed-logo.svg"
+            alt="Logo SI-ISMED"
             className="h-10 w-10 object-contain"
           />
           <div className="flex-1">
-            <div className="font-bold text-sm">SATRIA</div>
+            <div className="font-bold text-sm">SI-ISMED</div>
             <div className="text-[10px] text-slate-400">
-              Sistem ATK Terintegrasi & Akurat
+              Sistem Manajemen Penyediaan
             </div>
           </div>
         </div>

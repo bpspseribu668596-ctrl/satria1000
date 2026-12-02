@@ -40,8 +40,8 @@ export default function Login() {
           {/* Header */}
           <div className="text-center mb-8">
             <img
-              src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg/1160px-Lambang_Badan_Pusat_Statistik_%28BPS%29_Indonesia.svg.png"
-              alt="Logo"
+              src="/si-ismed-logo.svg"
+              alt="Logo SI-ISMED"
               className="h-16 w-16 mx-auto mb-4"
             />
             <h1 className="text-2xl font-bold text-slate-800">

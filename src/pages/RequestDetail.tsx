@@ -732,8 +732,8 @@ export default function RequestDetail() {
         {/* KOP RESMI DOKUMEN BPS */}
         <div className="flex items-center gap-3 pb-1.5 border-b-2 border-black">
           <img
-            src={settings?.logo_url || "/bpslogo.svg"}
-            alt="Logo BPS"
+            src={settings?.logo_url || "/si-ismed-logo.svg"}
+            alt="Logo SI-ISMED"
             className="h-14 w-14 object-contain"
           />
           <div className="flex-1 text-center">
