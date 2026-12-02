@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
+import { compressSignatureToDataUrl } from "../lib/signatureUtils";
 import {
   ArrowLeft,
   CheckCircle,
@@ -23,6 +24,7 @@ import {
   Upload,
   Sparkles,
   Check,
+  Clock,
 } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
 
@@ -30,10 +32,12 @@ export default function RequestDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { dialogState, closeDialog, alert, confirm: confirmDialog, prompt } = useDialog();
+  const { dialogState, closeDialog, alert, confirm, prompt } = useDialog();
   const verifierSigRef = useRef<SignatureCanvas>(null);
   const supervisorSigRef = useRef<SignatureCanvas>(null);
   const requesterSigRef = useRef<SignatureCanvas>(null);
+  const deliverySigRef = useRef<SignatureCanvas>(null);
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
 
   const [request, setRequest] = useState<Request | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -126,7 +130,7 @@ export default function RequestDetail() {
       db.purchase_items.toArray(),
       db.atk_requests.where("status").equals("approved").toArray(),
       db.atk_request_items.toArray(),
-      db.requests.where("status").equals("approved").toArray(),
+      db.requests.where("status").equals("diserahkan").toArray(),
       db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
       db.requests.toArray(),
       db.transfer_masuk_items.toArray(),
@@ -356,7 +360,8 @@ export default function RequestDetail() {
   const statusLabels: Record<string, string> = {
     pending_verification: "Menunggu Verifikasi",
     verified: "Terverifikasi - Menunggu Persetujuan",
-    approved: "Disetujui",
+    approved: "Disetujui — Perlu Diserahkan",
+    diserahkan: "Diserahkan",
     rejected: "Ditolak",
     revision_requested: "Perlu Revisi",
   };
@@ -364,7 +369,8 @@ export default function RequestDetail() {
   const statusStyles: Record<string, string> = {
     pending_verification: "bg-yellow-100 text-yellow-700",
     verified: "bg-blue-100 text-blue-700",
-    approved: "bg-green-100 text-green-700",
+    approved: "bg-emerald-100 text-emerald-700",
+    diserahkan: "bg-teal-100 text-teal-700",
     rejected: "bg-red-100 text-red-700",
     revision_requested: "bg-orange-100 text-orange-700",
   };
@@ -493,6 +499,35 @@ export default function RequestDetail() {
       updated_at: new Date().toISOString(),
     });
     navigate("/app/verification");
+  };
+
+  // Operator: tandatangani & serahkan barang → status: diserahkan (stok baru terhitung keluar)
+  const handleDeliver = async () => {
+    if (!request || !user) return;
+    const ok = await confirm("Tanda tangani dan serahkan barang kepada pemohon? Stok akan terhitung keluar setelah penyerahan.", { confirmLabel: "Ya, Serahkan" });
+    if (!ok) return;
+    setActionLoading(true);
+    try {
+      // TTD operator: gunakan hasil gambar jika ada, atau TTD verifikasi sebelumnya
+      let operatorSig = deliverySigRef.current?.toDataURL() || null;
+      if (operatorSig && operatorSig.length > 50000) {
+        operatorSig = await compressSignatureToDataUrl(operatorSig);
+      }
+
+      await db.requests.update(request.id!, {
+        status: "diserahkan",
+        delivered_by: user.id,
+        delivered_at: new Date().toISOString(),
+        ...(operatorSig ? { verifier_signature: operatorSig } : {}),
+        updated_at: new Date().toISOString(),
+      });
+      await alert("Barang berhasil diserahkan! Stok telah terhitung keluar.");
+      loadData();
+    } catch (err) {
+      await alert("Gagal: " + (err as Error).message);
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleSaveAdmin = async () => {
@@ -1499,6 +1534,87 @@ export default function RequestDetail() {
           </div>
         </div>
 
+        {/* Panel Revisi untuk Pemohon */}
+        {request.status === "revision_requested" &&
+          request.requester_id === user?.id && (
+          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6 space-y-4 print:hidden">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
+                <Edit size={20} className="text-orange-600" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-bold text-slate-800 mb-1">Permintaan Perlu Revisi</h2>
+                <p className="text-sm text-slate-600">
+                  Permintaan Anda diminta revisi sebelum dapat diproses lebih lanjut.
+                </p>
+                {request.verification_notes && (
+                  <div className="mt-3 bg-white border border-orange-200 rounded-xl p-3">
+                    <p className="text-xs font-bold text-orange-700 uppercase mb-1">Catatan Revisi</p>
+                    <p className="text-sm text-slate-700 italic">"{request.verification_notes}"</p>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate(`/app/request/${request.id}/edit`)}
+                className="flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-all"
+              >
+                <Edit size={18} />
+                Revisi & Kirim Ulang
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Panel Revisi untuk Pemohon (permohonan pengadaan tidak di sini) */}
+        {request.status === "revision_requested" &&
+          request.requester_id !== user?.id && (
+          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5 flex items-start gap-4 print:hidden">
+            <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
+              <Clock size={20} className="text-orange-600" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-800 mb-1">Menunggu Revisi Pemohon</h2>
+              <p className="text-sm text-slate-600">
+                Permintaan ini sedang direvisi oleh pemohon. Setelah dikirim ulang,
+                proses verifikasi akan diulang dari awal.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Shortcut ke halaman penyerahan */}
+        {(request.status === "approved" || request.status === "diserahkan") && (
+          <div className="print:hidden">
+            <button
+              onClick={() => navigate(`/app/request/${request.id}/delivery`)}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm w-full justify-center transition-all ${
+                request.status === "approved"
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+              }`}
+            >
+              {request.status === "approved" ? (
+                <>
+                  <PenTool size={18} />
+                  Buka Surat Tanda Terima &amp; Serahkan Barang
+                </>
+              ) : (
+                <>
+                  <Printer size={18} />
+                  Buka &amp; Cetak Surat Tanda Terima
+                </>
+              )}
+            </button>
+            {request.status === "approved" && (
+              <p className="text-xs text-emerald-700 text-center mt-2">
+                Kalkulasi stok keluar baru berjalan setelah status menjadi "Diserahkan"
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Action buttons - no print */}
         {(canVerify || canApprove || canEdit) && (
           <div className="flex flex-wrap gap-3 pt-6 mt-6 border-t border-slate-200 print:hidden">
@@ -1521,13 +1637,22 @@ export default function RequestDetail() {
               </>
             )}
             {canApprove && (
-              <button
-                onClick={() => setShowApproveModal(true)}
-                disabled={actionLoading}
-                className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
-              >
-                <CheckCircle size={20} /> Setujui
-              </button>
+              <>
+                <button
+                  onClick={() => setShowApproveModal(true)}
+                  disabled={actionLoading}
+                  className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
+                >
+                  <CheckCircle size={20} /> Setujui
+                </button>
+                <button
+                  onClick={handleRevision}
+                  disabled={actionLoading}
+                  className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 disabled:opacity-60"
+                >
+                  <Edit size={20} /> Minta Revisi
+                </button>
+              </>
             )}
             {(canVerify || canApprove) && (
               <button
@@ -2213,6 +2338,65 @@ export default function RequestDetail() {
                   </label>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ══ MODAL TANDA TANGAN PENYERAHAN ══ */}
+      {showDeliveryModal && (
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
+              <div>
+                <h3 className="font-bold text-slate-800">Tanda Tangan Penyerahan</h3>
+                <p className="text-xs text-slate-500">
+                  TTD sebagai Operator penyerah barang kepada pemohon
+                </p>
+              </div>
+              <button onClick={() => setShowDeliveryModal(false)} className="p-2 hover:bg-white rounded-full text-slate-400">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="border-2 border-dashed border-emerald-200 rounded-2xl bg-emerald-50/50 p-2 overflow-hidden">
+                <SignatureCanvas
+                  ref={deliverySigRef}
+                  penColor="#0f172a"
+                  canvasProps={{ className: "w-full h-36 bg-white rounded-xl shadow-inner" }}
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => deliverySigRef.current?.clear()}
+                  className="text-xs text-red-500 font-bold hover:underline"
+                >
+                  Hapus Coretan
+                </button>
+              </div>
+              <p className="text-xs text-slate-400">
+                Kosongkan jika ingin memakai tanda tangan verifikasi Anda yang sudah tersimpan.
+              </p>
+            </div>
+            <div className="p-5 border-t border-slate-100 flex gap-3">
+              <button
+                onClick={() => setShowDeliveryModal(false)}
+                className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleDeliver}
+                disabled={actionLoading}
+                className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {actionLoading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                ) : (
+                  <CheckCircle size={16} />
+                )}
+                Konfirmasi Penyerahan
+              </button>
             </div>
           </div>
         </div>

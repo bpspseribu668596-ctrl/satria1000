@@ -11,6 +11,7 @@ import {
   XCircle,
   ClipboardCheck,
   PackageSearch,
+  Edit,
 } from "lucide-react";
 
 interface ProcurementRow extends ATKRequest {
@@ -31,14 +32,11 @@ export default function Approval() {
   const [requests, setRequests] = useState<ProcurementRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Tab "Menunggu" menyesuaikan peran:
-  // - Kasubbag: permohonan "verified" (menunggu keputusan Kasubbag)
-  // - Operator: permohonan "pending" (menunggu pemeriksaan Operator)
   const waitFilter = canDecide ? "verified" : "pending";
   const waitLabel = canDecide ? "Menunggu Keputusan" : "Menunggu Pemeriksaan";
 
   const [filter, setFilter] = useState<
-    "verified" | "pending" | "all" | "approved" | "rejected"
+    "verified" | "pending" | "all" | "approved" | "rejected" | "revision"
   >(canDecide ? "verified" : "pending");
 
   const loadData = async () => {
@@ -65,7 +63,6 @@ export default function Approval() {
           items,
         };
       });
-
       setRequests(withDetails);
     } catch (err) {
       console.error("Gagal memuat data persetujuan pengadaan:", err);
@@ -111,6 +108,12 @@ export default function Approval() {
             <XCircle size={12} /> Ditolak
           </span>
         );
+      case "revision":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold">
+            <Edit size={12} /> Perlu Revisi
+          </span>
+        );
       default:
         return (
           <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold">
@@ -135,7 +138,7 @@ export default function Approval() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Persetujuan Permohonan Pengadaan ATK Saya</h1>
+          <h1 className="text-2xl font-bold text-slate-800">Verifikasi Pengadaan ATK</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Permohonan pengadaan barang baru yang sudah diperiksa Operator dan menunggu keputusan akhir Kasubbag
           </p>
@@ -223,9 +226,7 @@ export default function Approval() {
                     }`}
                   >
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-800 text-sm">
-                        {req.document_number}
-                      </div>
+                      <div className="font-semibold text-slate-800 text-sm">{req.document_number}</div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-sm font-medium text-slate-800">{req.requester_name}</div>

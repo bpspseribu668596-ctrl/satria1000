@@ -11,6 +11,8 @@ import {
   XCircle,
   ClipboardCheck,
   FileSearch,
+  Edit,
+  PackageCheck,
 } from "lucide-react";
 
 interface DailyRequestRow extends Request {
@@ -23,15 +25,19 @@ export default function Verification() {
   const navigate = useNavigate();
   const { dialogState, closeDialog } = useDialog();
 
-  // Hanya Operator (dan admin) yang bisa melakukan verifikasi.
-  // Kasubbag hanya dapat memantau antrian (read-only).
   const canVerify = user?.role?.some(r => ["operator", "admin"].includes(r)) ?? false;
 
   const [requests, setRequests] = useState<DailyRequestRow[]>([]);
+  const [deliveryRequests, setDeliveryRequests] = useState<DailyRequestRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [queueTab, setQueueTab] = useState<"verification" | "delivery">("verification");
+
+  const waitFilter = canVerify ? "pending_verification" : "verified";
+  const waitLabel = canVerify ? "Menunggu Verifikasi" : "Menunggu Tindakan Anda";
+
   const [filter, setFilter] = useState<
-    "pending_verification" | "all" | "verified" | "approved" | "rejected"
-  >("pending_verification");
+    "pending_verification" | "all" | "verified" | "approved" | "rejected" | "diserahkan"
+  >(canVerify ? "pending_verification" : "verified");
 
   const loadData = async () => {
     try {
@@ -45,11 +51,18 @@ export default function Verification() {
         if (u.id) userMap.set(u.id, u);
       });
 
-      setRequests(allRequests.map((req: Request) => ({
+      const mapped: DailyRequestRow[] = allRequests.map((req: Request) => ({
         ...req,
         requester_name: userMap.get(req.requester_id)?.name || "Unknown",
         item_count: req.items?.length || 0,
-      })));
+      }));
+
+      setRequests(mapped);
+
+      // Antrean penyerahan: hanya approved & diserahkan, hanya untuk operator
+      setDeliveryRequests(
+        mapped.filter(r => r.status === "approved" || r.status === "diserahkan")
+      );
     } catch (err) {
       console.error("Gagal memuat data verifikasi:", err);
     } finally {
@@ -61,12 +74,19 @@ export default function Verification() {
     loadData();
   }, []);
 
-  const filteredRequests = requests.filter((r) => {
-    if (filter === "all") return true;
-    return r.status === filter;
-  });
+  const filteredRequests =
+    queueTab === "delivery"
+      ? deliveryRequests.filter(r => {
+          if (filter === "all") return true;
+          return r.status === filter;
+        })
+      : requests.filter(r => {
+          if (filter === "all") return true;
+          return r.status === filter;
+        });
 
-  const pendingCount = requests.filter(r => r.status === "pending_verification").length;
+  const pendingVerifyCount = requests.filter(r => r.status === waitFilter).length;
+  const pendingDeliveryCount = deliveryRequests.filter(r => r.status === "approved").length;
 
   const statusBadge = (status: string) => {
     switch (status) {
@@ -84,14 +104,26 @@ export default function Verification() {
         );
       case "approved":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
-            <CheckCircle size={12} /> Disetujui
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 rounded-lg text-xs font-semibold">
+            <PackageCheck size={12} /> Perlu Diserahkan
+          </span>
+        );
+      case "diserahkan":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-teal-100 text-teal-700 rounded-lg text-xs font-semibold">
+            <CheckCircle size={12} /> Diserahkan
           </span>
         );
       case "rejected":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">
             <XCircle size={12} /> Ditolak
+          </span>
+        );
+      case "revision_requested":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold">
+            <Edit size={12} /> Perlu Revisi
           </span>
         );
       default:
@@ -124,53 +156,130 @@ export default function Verification() {
           </p>
         </div>
         {canVerify ? (
-          pendingCount > 0 && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-yellow-50 border border-yellow-200 rounded-xl">
-              <Clock size={18} className="text-yellow-600" />
-              <span className="text-sm font-bold text-yellow-700">
-                {pendingCount} menunggu verifikasi
-              </span>
+          (pendingVerifyCount > 0 || pendingDeliveryCount > 0) && (
+            <div className="flex items-center gap-2">
+              {pendingVerifyCount > 0 && (
+                <div className="flex items-center gap-2 px-4 py-2 bg-yellow-50 border border-yellow-200 rounded-xl">
+                  <Clock size={16} className="text-yellow-600" />
+                  <span className="text-sm font-bold text-yellow-700">{pendingVerifyCount} perlu verifikasi</span>
+                </div>
+              )}
+              {pendingDeliveryCount > 0 && (
+                <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl">
+                  <PackageCheck size={16} className="text-amber-600" />
+                  <span className="text-sm font-bold text-amber-700">{pendingDeliveryCount} perlu diserahkan</span>
+                </div>
+              )}
             </div>
           )
         ) : (
           <div className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl">
-            <ListChecks size={18} className="text-slate-500" />
+            <ClipboardCheck size={18} className="text-slate-500" />
             <span className="text-xs font-semibold text-slate-500">
-              Mode Monitoring — verifikasi hanya dilakukan oleh Operator
+              {pendingVerifyCount > 0
+                ? `${pendingVerifyCount} permintaan menunggu tindakan Anda`
+                : "Tidak ada permintaan yang menunggu tindakan Anda"}
             </span>
           </div>
         )}
       </div>
 
-      {/* Filter Tab Status */}
-      <div className="flex gap-2 flex-wrap">
-        {[
-          { key: "pending_verification", label: "Menunggu Verifikasi" },
-          { key: "all",      label: "Semua" },
-          { key: "verified",  label: "Terverifikasi" },
-          { key: "approved",  label: "Disetujui" },
-          { key: "rejected",  label: "Ditolak" },
-        ].map(({ key, label }) => (
+      {/* Tab Jenis Antrean — hanya untuk Operator */}
+      {canVerify && (
+        <div className="flex gap-2">
           <button
-            key={key}
-            onClick={() => setFilter(key as typeof filter)}
-            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              filter === key
-                ? "bg-blue-600 text-white shadow-sm"
+            onClick={() => { setQueueTab("verification"); setFilter("pending_verification"); }}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors ${
+              queueTab === "verification"
+                ? "bg-slate-800 text-white shadow-md"
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
-            {label}
-            <span className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full ${
-              filter === key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-            }`}>
-              {key === "all"
-                ? requests.length
-                : requests.filter(r => r.status === key).length}
-            </span>
+            <ListChecks size={16} />
+            Verifikasi Permintaan
+            {pendingVerifyCount > 0 && (
+              <span className="ml-1 text-xs font-bold bg-yellow-400 text-yellow-900 px-1.5 py-0.5 rounded-full">
+                {pendingVerifyCount}
+              </span>
+            )}
           </button>
-        ))}
-      </div>
+          <button
+            onClick={() => { setQueueTab("delivery"); setFilter("approved"); }}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors ${
+              queueTab === "delivery"
+                ? "bg-slate-800 text-white shadow-md"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            <PackageCheck size={16} />
+            Penyerahan Barang
+            {pendingDeliveryCount > 0 && (
+              <span className="ml-1 text-xs font-bold bg-amber-400 text-amber-900 px-1.5 py-0.5 rounded-full">
+                {pendingDeliveryCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Filter Tab Status */}
+      {queueTab === "delivery" ? (
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { key: "approved",   label: "Perlu Diserahkan" },
+            { key: "diserahkan", label: "Diserahkan" },
+            { key: "all",        label: "Semua" },
+          ].map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key as typeof filter)}
+              className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
+                filter === key
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              {label}
+              <span className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                filter === key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+              }`}>
+                {key === "all"
+                  ? deliveryRequests.length
+                  : deliveryRequests.filter(r => r.status === key).length}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { key: waitFilter, label: waitLabel },
+            { key: "all",      label: "Semua" },
+            { key: canVerify ? "verified" : "pending_verification", label: canVerify ? "Terverifikasi" : "Menunggu Operator" },
+            { key: "approved",  label: "Disetujui" },
+            { key: "rejected",  label: "Ditolak" },
+          ].map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key as typeof filter)}
+              className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
+                filter === key
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              {label}
+              <span className={`ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                filter === key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+              }`}>
+                {key === "all"
+                  ? requests.length
+                  : requests.filter(r => r.status === key).length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* List */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -178,8 +287,12 @@ export default function Verification() {
           <div className="py-16 text-center">
             <FileSearch size={48} className="mx-auto text-slate-300 mb-4" />
             <p className="text-slate-500 font-medium">
-              {filter === "pending_verification"
-                ? "Tidak ada permintaan yang menunggu verifikasi"
+              {queueTab === "delivery"
+                ? filter === "approved"
+                  ? "Tidak ada permintaan yang perlu diserahkan"
+                  : "Tidak ada permintaan"
+                : filter === waitFilter
+                ? `Tidak ada permintaan yang ${canVerify ? "menunggu verifikasi" : "menunggu tindakan Anda"}`
                 : "Tidak ada permintaan"}
             </p>
           </div>
@@ -199,15 +312,15 @@ export default function Verification() {
                 {filteredRequests.map((req) => (
                   <tr
                     key={req.id}
-                    onClick={() => navigate(`/app/request/${req.id}`)}
-                    className={`cursor-pointer transition-colors hover:bg-yellow-50 ${
-                      req.status === "pending_verification" ? "bg-yellow-50/30" : ""
+                    onClick={() => navigate(queueTab === "delivery" ? `/app/request/${req.id}/delivery` : `/app/request/${req.id}`)}
+                    className={`cursor-pointer transition-colors ${
+                      queueTab === "delivery"
+                        ? `hover:bg-emerald-50 ${req.status === "approved" ? "bg-amber-50/40" : ""}`
+                        : `hover:bg-yellow-50 ${req.status === waitFilter ? "bg-yellow-50/40" : ""}`
                     }`}
                   >
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-800 text-sm">
-                        {req.document_number}
-                      </div>
+                      <div className="font-semibold text-slate-800 text-sm">{req.document_number}</div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-sm font-medium text-slate-800">{req.requester_name}</div>
@@ -236,24 +349,32 @@ export default function Verification() {
         )}
       </div>
 
-      {/* Info panel sesuai peran */}
-      {canVerify ? (
+      {/* Info panel sesuai peran & tab */}
+      {queueTab === "delivery" ? (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+          <PackageCheck size={20} className="text-emerald-600 shrink-0 mt-0.5" />
+          <div className="text-sm text-emerald-800">
+            <strong>Penyerahan Barang:</strong> Klik baris permintaan untuk membuka berkas
+            penyerahan, lakukan tanda tangan Operator, lalu konfirmasi penyerahan.
+            Stok baru terhitung keluar setelah status menjadi <strong>Diserahkan</strong>.
+          </div>
+        </div>
+      ) : canVerify ? (
         <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
           <ListChecks size={20} className="text-blue-600 shrink-0 mt-0.5" />
           <div className="text-sm text-blue-800">
             <strong>Alur Verifikasi:</strong> Klik baris permintaan untuk membuka detail, periksa
             daftar barang yang diminta, lalu lakukan <strong>Verifikasi</strong>.
-            Permintaan yang terverifikasi akan diteruskan ke <strong>Kasubbag</strong> untuk
-            keputusan akhir.
+            Permintaan yang terverifikasi diteruskan ke <strong>Kasubbag</strong> untuk keputusan akhir.
           </div>
         </div>
       ) : (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start gap-3">
           <ClipboardCheck size={20} className="text-slate-500 shrink-0 mt-0.5" />
           <div className="text-sm text-slate-600">
-            <strong>Mode Monitoring Kasubbag:</strong> Anda dapat melihat antrian verifikasi
-            permintaan ATK. Permintaan yang telah diverifikasi Operator akan tiba di menu
-            persetujuan untuk keputusan akhir.
+            <strong>Antrian Kasubbag:</strong> Tab "Menunggu Tindakan Anda" berisi permintaan
+            yang sudah diverifikasi Operator dan menunggu keputusan Anda. Klik baris untuk
+            membuka detail, lalu berikan <strong>persetujuan akhir</strong> atau <strong>penolakan</strong>.
           </div>
         </div>
       )}

@@ -9,12 +9,13 @@ export interface Request {
   fungsi_bagian: string | null; requester_signature: string | null; requester_notes: string | null; verifier_id: number | null;
   verification_date: string | null; verifier_signature: string | null; verification_notes: string | null; supervisor_id: number | null;
   approval_date: string | null; supervisor_signature: string | null; approval_notes: string | null; rejection_reason: string | null; rejected_by: number | null;
+  delivered_by?: number | null; delivered_at?: string | null;
   created_at: string; updated_at: string;
 }
 export interface Settings { id: number; org_name: string; logo_url: string; budget_year: string; doc_format: string; whatsapp_number: string; official_name: string; official_nip: string; official_job: string; address: string; city: string; }
 export interface Purchase { id?: number; document_number: string; purchase_date: string; document_date?: string; book_date?: string; vendor_name: string; total_amount: number; receipt_file: string | null; receipt_filename: string | null; notes: string | null; created_by: number; created_at: string; }
 export interface PurchaseItem { id?: number; purchase_id: number; item_name: string; quantity: number; unit: string; unit_price: number; total: number; }
-export interface ATKRequest { id?: number; document_number: string; requester_id: number; reason: string; reference_link: string | null; fungsi_bagian: string | null; status: "pending" | "verified" | "approved" | "rejected"; operator_id: number | null; operator_notes: string | null; operator_checked_at: string | null; estimated_ready_date: string | null; reviewed_by: number | null; reviewed_at: string | null; review_notes: string | null; created_at: string; }
+export interface ATKRequest { id?: number; document_number: string; requester_id: number; reason: string; reference_link: string | null; fungsi_bagian: string | null; status: "pending" | "verified" | "approved" | "rejected" | "revision"; operator_id: number | null; operator_notes: string | null; operator_checked_at: string | null; estimated_ready_date: string | null; revision_notes: string | null; reviewed_by: number | null; reviewed_at: string | null; review_notes: string | null; created_at: string; }
 export interface ATKRequestItem { id?: number; request_id: number; item_name: string; category: string; unit: string; quantity: number; is_new_item: boolean; final_item_name: string | null; atk_item_id: number | null; }
 export interface InitialBalance { id?: number; item_name: string; unit: string; quantity: number; unit_price: number; year: number; created_at: string; updated_at: string; }
 export interface StockOpname { id?: number; item_name: string; unit: string; system_quantity: number; actual_quantity: number; difference: number; month: number; year: number; notes: string | null; created_by: number; created_at: string; updated_at: string; }

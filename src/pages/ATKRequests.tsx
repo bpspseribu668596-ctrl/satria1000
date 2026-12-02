@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Trash2,
   ClipboardCheck,
+  Edit,
 } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
@@ -33,7 +34,7 @@ export default function ATKRequests() {
   const [requests, setRequests] = useState<RequestWithItems[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<
-    "all" | "pending" | "verified" | "approved" | "rejected"
+    "all" | "pending" | "verified" | "approved" | "rejected" | "revision"
   >("all");
   const [settings, setSettings] = useState<Settings | null>(null);
 
@@ -146,6 +147,13 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
             Menunggu Pemeriksaan
           </span>
         );
+      case "revision":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold">
+            <Edit size={12} />
+            Perlu Revisi
+          </span>
+        );
       case "verified":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
@@ -207,6 +215,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
         {[
           { key: "all", label: "Semua" },
           { key: "pending", label: "Menunggu Pemeriksaan" },
+          { key: "revision", label: "Perlu Revisi" },
           { key: "verified", label: "Menunggu Kasubbag" },
           { key: "approved", label: "Disetujui" },
           { key: "rejected", label: "Ditolak" },

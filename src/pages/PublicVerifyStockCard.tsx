@@ -106,7 +106,7 @@ export default function PublicVerifyStockCard() {
       db.purchase_items.toArray(),
       db.atk_requests.where("status").equals("approved").toArray(),
       db.atk_request_items.toArray(),
-      db.requests.where("status").equals("approved").toArray(),
+      db.requests.where("status").equals("diserahkan").toArray(),
       db.transfer_masuk_items.toArray(),
       db.transfer_masuk.toArray(),
       db.transfer_keluar_items.toArray(),

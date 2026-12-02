@@ -52,7 +52,7 @@ export default function EditRequest() {
 
     if (!req) {
       await alert("Request tidak ditemukan");
-      navigate("/app/all-requests");
+      navigate("/app/my-requests");
       return;
     }
 
@@ -75,7 +75,7 @@ export default function EditRequest() {
       db.purchase_items.toArray(),
       db.atk_requests.where("status").equals("approved").toArray(),
       db.atk_request_items.toArray(),
-      db.requests.where("status").equals("approved").toArray(),
+      db.requests.where("status").equals("diserahkan").toArray(),
       db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
       db.transfer_masuk_items.toArray(),
       db.transfer_keluar_items.toArray(),
@@ -219,16 +219,25 @@ export default function EditRequest() {
         });
       }
 
+      // Jika permintaan sebelumnya statusnya "revision_requested", kirim ulang
+      // sebagai antrian baru (pending_verification) untuk diverifikasi ulang.
+      const wasRevision = request?.status === "revision_requested";
+
       await db.requests.update(Number(id), {
         items: validItems,
         submission_date: submissionDate,
         submission_location: location,
         fungsi_bagian: fungsiBagian || null,
         requester_notes: `${requesterName}${requesterNIP ? " (" + requesterNIP + ")" : ""}`,
+        ...(wasRevision ? { status: "pending_verification", verification_notes: null } : {}),
         updated_at: new Date().toISOString(),
       });
 
-      await alert("Permintaan berhasil diupdate!");
+      await alert(
+        wasRevision
+          ? "Revisi berhasil! Permintaan Anda telah dikirim ulang dan menunggu verifikasi Operator."
+          : "Permintaan berhasil diupdate!"
+      );
       navigate(`/app/request/${id}`);
     } catch (err) {
       await alert("Gagal menyimpan: " + (err as Error).message);
@@ -258,7 +267,7 @@ export default function EditRequest() {
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="flex items-center gap-4 mb-6">
         <button 
-          onClick={() => navigate("/app/all-requests")}
+          onClick={() => navigate("/app/my-requests")}
           className="p-2 hover:bg-slate-100 rounded-lg"
         >
           <ArrowLeft size={24} />
@@ -450,7 +459,7 @@ export default function EditRequest() {
         <div className="flex gap-3 justify-end">
           <button 
             type="button"
-            onClick={() => navigate("/app/all-requests")}
+            onClick={() => navigate("/app/my-requests")}
             className="px-6 py-3 border border-slate-200 rounded-xl font-semibold hover:bg-slate-50"
           >
             Batal

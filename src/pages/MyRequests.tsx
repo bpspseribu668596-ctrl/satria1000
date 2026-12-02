@@ -36,14 +36,16 @@ export default function MyRequests() {
     const styles: Record<string, string> = {
       pending_verification: "bg-yellow-100 text-yellow-700",
       verified: "bg-blue-100 text-blue-700",
-      approved: "bg-green-100 text-green-700",
+      approved: "bg-amber-100 text-amber-700",
+      diserahkan: "bg-teal-100 text-teal-700",
       rejected: "bg-red-100 text-red-700",
       revision_requested: "bg-orange-100 text-orange-700",
     };
     const labels: Record<string, string> = {
       pending_verification: "Menunggu Verifikasi",
       verified: "Terverifikasi",
-      approved: "Disetujui",
+      approved: "Disetujui — Perlu Diserahkan",
+      diserahkan: "Diserahkan",
       rejected: "Ditolak",
       revision_requested: "Perlu Revisi",
     };

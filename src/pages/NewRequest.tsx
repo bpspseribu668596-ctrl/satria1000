@@ -26,7 +26,7 @@ export default function NewRequest() {
   const [users, setUsers] = useState<any[]>([]);
   const [itemsWithStock, setItemsWithStock] = useState<(ATKItem & { stock: number })[]>([]);
   const [items, setItems] = useState<RequestItem[]>([{ itemId: 0, name: "", quantity: 1, unit: "" }]);
-  const [location, setLocation] = useState("Kepulauan Seribu");
+  const [location] = useState("Kepulauan Seribu");
   const [documentDate, setDocumentDate] = useState(new Date().toISOString().split("T")[0]);
   const [bookDate, setBookDate] = useState(new Date().toISOString().split("T")[0]);
   const [fungsiBagian, setFungsiBagian] = useState("");
@@ -62,7 +62,7 @@ export default function NewRequest() {
         db.settings.get(1),
         db.users.toArray(),
         db.purchase_items.toArray(),
-        db.requests.where("status").equals("approved").toArray(),
+        db.requests.where("status").equals("diserahkan").toArray(),
         db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
         db.transfer_masuk_items.toArray(),
         db.transfer_keluar_items.toArray(),

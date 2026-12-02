@@ -12,32 +12,12 @@ import {
   Plus,
   ListChecks,
   ShieldCheck,
-  Package,
-  TrendingUp,
-  AlertTriangle,
 } from "lucide-react";
-
-interface StockItem {
-  item_name: string;
-  category: string;
-  unit: string;
-  stock_in: number;
-  stock_out: number;
-  stock_balance: number;
-}
 
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Stok — hanya untuk role yang relevan
-  const canViewStock = user?.role?.some((r) =>
-    ["admin", "operator", "kasubbag"].includes(r)
-  );
-  const [stockItems, setStockItems] = useState<StockItem[]>([]);
-  const [stockFilter, setStockFilter] = useState("");
-  const [stockLoading, setStockLoading] = useState(false);
 
   const loadData = async () => {
     try {
@@ -51,57 +31,6 @@ export default function Dashboard() {
     }
   };
 
-  const calculateStock = async () => {
-    setStockLoading(true);
-    try {
-      const masterItems = await db.atk_items.toArray();
-      const currentYear = new Date().getFullYear();
-
-      const [initialBalances, purchaseItems, approvedRequests, transferMasukItems, transferKeluarItems] = await Promise.all([
-        db.initial_balances.where("year").equals(currentYear).toArray(),
-        db.purchase_items.toArray(),
-        db.requests.where("status").equals("approved").toArray(),
-        db.transfer_masuk_items.toArray(),
-        db.transfer_keluar_items.toArray(),
-      ]);
-
-      const stockMap = new Map<string, StockItem>();
-
-      const getOrCreate = (name: string, unit: string, cat = "") => {
-        const key = name.toLowerCase();
-        if (!stockMap.has(key)) {
-          stockMap.set(key, { item_name: name, category: cat, unit: unit || "", stock_in: 0, stock_out: 0, stock_balance: 0 });
-        }
-        return stockMap.get(key)!;
-      };
-
-      for (const b of initialBalances) { getOrCreate(b.item_name, b.unit).stock_in += Number(b.quantity) || 0; }
-      for (const p of purchaseItems)   { getOrCreate(p.item_name, p.unit).stock_in += Number(p.quantity) || 0; }
-      for (const t of transferMasukItems) { getOrCreate(t.item_name, t.unit).stock_in += Number(t.quantity) || 0; }
-      for (const t of transferKeluarItems) { getOrCreate(t.item_name, t.unit).stock_out += Number(t.quantity) || 0; }
-      for (const req of approvedRequests) {
-        for (const ri of (req.items || [])) { getOrCreate(ri.name, ri.unit).stock_out += Number(ri.quantity) || 0; }
-      }
-
-      // Enrichment dari Master ATK
-      for (const m of masterItems) {
-        const item = getOrCreate(m.name, m.unit, m.item_code || "");
-        if (!item.category && m.item_code) item.category = m.item_code;
-      }
-
-      setStockItems(
-        Array.from(stockMap.values()).map((i) => ({
-          ...i,
-          stock_balance: i.stock_in - i.stock_out,
-        }))
-      );
-    } catch (err) {
-      console.error("Error calculating stock:", err);
-    } finally {
-      setStockLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
@@ -109,7 +38,6 @@ export default function Dashboard() {
       return;
     }
     loadData();
-    if (canViewStock) calculateStock();
   }, [user, authLoading]);
 
   const isPrivilegedRole = user?.role?.some((r) =>
@@ -130,15 +58,6 @@ export default function Dashboard() {
     pendingApprove: requests.filter((r) => r.status === "verified").length,
   };
 
-  const filteredStock = stockItems.filter((i) =>
-    i.item_name.toLowerCase().includes(stockFilter.toLowerCase())
-  );
-  const totalStock = filteredStock.reduce((s, i) => s + i.stock_balance, 0);
-  const lowStockCount = filteredStock.filter((i) => i.stock_balance > 0 && i.stock_balance < 10).length;
-
-  const formatNumber = (n: number) =>
-    new Intl.NumberFormat("id-ID", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
-
   const statusBadge = (status: string) => {
     const styles: Record<string, string> = {
       pending_verification: "bg-yellow-100 text-yellow-700",
@@ -155,7 +74,11 @@ export default function Dashboard() {
       revision_requested: "Perlu Revisi",
     };
     return (
-      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${styles[status] || "bg-gray-100"}`}>
+      <span
+        className={`px-3 py-1 rounded-full text-xs font-semibold ${
+          styles[status] || "bg-gray-100"
+        }`}
+      >
         {labels[status] || status}
       </span>
     );
@@ -235,8 +158,12 @@ export default function Dashboard() {
               <ListChecks size={24} />
             </div>
             <div className="flex-1">
-              <div className="text-lg font-semibold text-slate-800">Menunggu Verifikasi</div>
-              <div className="text-sm text-slate-500">{stats.pendingVerify} permintaan perlu diverifikasi</div>
+              <div className="text-lg font-semibold text-slate-800">
+                Menunggu Verifikasi
+              </div>
+              <div className="text-sm text-slate-500">
+                {stats.pendingVerify} permintaan perlu diverifikasi
+              </div>
             </div>
           </div>
         </Link>
@@ -252,8 +179,12 @@ export default function Dashboard() {
               <ShieldCheck size={24} />
             </div>
             <div className="flex-1">
-              <div className="text-lg font-semibold text-slate-800">Menunggu Persetujuan</div>
-              <div className="text-sm text-slate-500">{stats.pendingApprove} permintaan perlu disetujui</div>
+              <div className="text-lg font-semibold text-slate-800">
+                Menunggu Persetujuan
+              </div>
+              <div className="text-sm text-slate-500">
+                {stats.pendingApprove} permintaan perlu disetujui
+              </div>
             </div>
           </div>
         </Link>
@@ -272,119 +203,26 @@ export default function Dashboard() {
               className="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
             >
               <div>
-                <div className="font-semibold text-slate-800">{req.document_number}</div>
+                <div className="font-semibold text-slate-800">
+                  {req.document_number}
+                </div>
                 <div className="text-sm text-slate-500">
-                  {(req.items?.length ?? 0)} item •{" "}
-                  {new Date(req.submission_date || req.created_at).toLocaleDateString("id-ID")}
+                  {req.items?.length ?? 0} item •{" "}
+                  {new Date(
+                    req.submission_date || req.created_at
+                  ).toLocaleDateString("id-ID")}
                 </div>
               </div>
               {statusBadge(req.status)}
             </Link>
           ))}
           {myRequests.length === 0 && (
-            <div className="px-5 py-8 text-center text-slate-500">Belum ada permintaan</div>
+            <div className="px-5 py-8 text-center text-slate-500">
+              Belum ada permintaan
+            </div>
           )}
         </div>
       </div>
-
-      {/* ── MONITORING STOK (hanya admin/operator/kasubbag) ── */}
-      {canViewStock && (
-        <>
-          <div className="flex items-center gap-3 pt-2">
-            <h2 className="text-xl font-bold text-slate-800">Monitoring Stok Persediaan</h2>
-            {stockLoading && (
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-500 border-t-transparent" />
-            )}
-          </div>
-
-          {/* Statistik stok */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 text-white shadow-lg">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-white/20 rounded-xl"><Package size={24} /></div>
-                <div>
-                  <div className="text-blue-100 text-sm">Total Item</div>
-                  <div className="text-2xl font-bold">{formatNumber(filteredStock.length)}</div>
-                </div>
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-5 text-white shadow-lg">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-white/20 rounded-xl"><TrendingUp size={24} /></div>
-                <div>
-                  <div className="text-green-100 text-sm">Total Stok</div>
-                  <div className="text-2xl font-bold">{formatNumber(totalStock)}</div>
-                </div>
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-2xl p-5 text-white shadow-lg">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-white/20 rounded-xl"><AlertTriangle size={24} /></div>
-                <div>
-                  <div className="text-yellow-100 text-sm">Stok Menipis</div>
-                  <div className="text-2xl font-bold">{formatNumber(lowStockCount)}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Filter + Tabel stok */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-slate-100">
-              <input
-                type="text"
-                value={stockFilter}
-                onChange={(e) => setStockFilter(e.target.value)}
-                placeholder="Cari nama barang..."
-                className="w-full md:w-80 px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-sm"
-              />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Nama Barang</th>
-                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Kode Barang</th>
-                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Satuan</th>
-                    <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Masuk</th>
-                    <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Keluar</th>
-                    <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Sisa</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredStock.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
-                        {stockLoading ? "Memuat data stok..." : "Tidak ada data"}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredStock.map((item, index) => (
-                      <tr key={index} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-800 text-sm">{item.item_name}</td>
-                        <td className="px-4 py-3 text-xs text-slate-500 font-mono">{item.category || "-"}</td>
-                        <td className="px-4 py-3 text-xs text-slate-600">{item.unit}</td>
-                        <td className="px-4 py-3 text-sm text-green-600 text-right font-bold">
-                          {item.stock_in > 0 ? `+${formatNumber(item.stock_in)}` : "0"}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-red-600 text-right font-bold">
-                          {item.stock_out > 0 ? `-${formatNumber(item.stock_out)}` : "0"}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <span className={`font-bold text-sm ${item.stock_balance < 0 ? "text-red-700" : item.stock_balance < 10 ? "text-amber-600" : "text-slate-800"}`}>
-                            {formatNumber(item.stock_balance)}
-                            {item.stock_balance < 10 && item.stock_balance > 0 && " ⚠️"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }

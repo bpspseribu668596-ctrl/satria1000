@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
+  BarChart2,
   ListChecks,
   ShieldCheck,
   Users as UsersIcon,
@@ -50,6 +51,13 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
     label: "Dashboard",
     roles: ["user", "operator", "kasubbag", "admin"],
+  },
+  {
+    type: "link",
+    to: "/app/monitoring-stok",
+    icon: BarChart2,
+    label: "Monitoring Stok",
+    roles: ["admin", "operator", "kasubbag"],
   },
 
   // 2. PERMINTAAN ATK HARIAN

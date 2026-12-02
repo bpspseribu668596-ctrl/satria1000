@@ -17,6 +17,7 @@ import {
   ClipboardCheck,
   Clock,
   ShieldCheck,
+  Edit,
 } from "lucide-react";
 import { UNIT_OPTIONS } from "../lib/units";
 import Dialog from "../components/Dialog";
@@ -33,7 +34,7 @@ export default function ATKRequestDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { dialogState, closeDialog, alert, confirm } = useDialog();
+  const { dialogState, closeDialog, alert, confirm, prompt } = useDialog();
 
   const [request, setRequest] = useState<RequestWithItems | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,6 +126,59 @@ export default function ATKRequestDetail() {
       });
 
       await alert("Permohonan berhasil diperiksa dan diteruskan ke Kasubbag.");
+      navigate("/app/atk-requests");
+    } catch (err) {
+      await alert("Gagal: " + (err as Error).message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Operator/Kasubbag: minta revisi → status: revision, kembali ke pemohon
+  const handleRequestRevision = async () => {
+    if (!request || !user) return;
+    const notes = await prompt("Masukkan catatan revisi untuk pemohon:", { placeholder: "Contoh: Jelaskan spesifikasi barang yang dibutuhkan..." });
+    if (!notes) return;
+    setProcessing(true);
+    try {
+      await db.atk_requests.update(request.id!, {
+        status: "revision",
+        revision_notes: notes,
+      });
+      await alert("Permohonan dikembalikan ke pemohon untuk direvisi.");
+      navigate("/app/atk-requests");
+    } catch (err) {
+      await alert("Gagal: " + (err as Error).message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Pemohon: kirim ulang setelah revisi → status: pending
+  const handleResubmit = async () => {
+    if (!request || !user) return;
+    const ok = await confirm("Kirim ulang permohonan ini setelah revisi? Permohonan akan diperiksa ulang oleh Operator.", { confirmLabel: "Ya, Kirim Ulang" });
+    if (!ok) return;
+    setProcessing(true);
+    try {
+      // Simpan perubahan item dan alasan
+      for (const item of editingItems) {
+        await db.atk_request_items.update(item.id!, {
+          final_item_name: (item.final_item_name || item.item_name).trim(),
+        });
+      }
+      const combinedLinks = editReferenceLinks.map(l => l.trim()).filter(Boolean).join("\n");
+      await db.atk_requests.update(request.id!, {
+        status: "pending",
+        reason: editReason.trim() || request.reason,
+        reference_link: combinedLinks || null,
+        revision_notes: null,
+        operator_id: null,
+        operator_notes: null,
+        operator_checked_at: null,
+        estimated_ready_date: null,
+      });
+      await alert("Revisi terkirim! Permohonan Anda menunggu pemeriksaan Operator kembali.");
       navigate("/app/atk-requests");
     } catch (err) {
       await alert("Gagal: " + (err as Error).message);
@@ -243,6 +297,7 @@ export default function ATKRequestDetail() {
       verified: "Sudah Diperiksa Operator",
       approved: "Disetujui",
       rejected: "Ditolak",
+      revision: "Perlu Revisi",
     };
     return map[status] || status;
   };
@@ -251,6 +306,8 @@ export default function ATKRequestDetail() {
     switch (status) {
       case "pending":
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-sm font-semibold"><Clock size={15} /> Menunggu Pemeriksaan</span>;
+      case "revision":
+        return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-100 text-orange-700 rounded-lg text-sm font-semibold"><Edit size={15} /> Perlu Revisi</span>;
       case "verified":
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold"><ClipboardCheck size={15} /> Sudah Diperiksa — Menunggu Kasubbag</span>;
       case "approved":
@@ -277,13 +334,18 @@ export default function ATKRequestDetail() {
   const isOperator = user?.role?.some(r => ["operator", "admin"].includes(r));
   const isKasubbag = user?.role?.some(r => ["kasubbag", "admin"].includes(r));
   const isUser = !isOperator && !isKasubbag;
+  const isRequester = request.requester_id === user?.id;
 
   // Operator bisa periksa jika status masih pending
   const canOperatorVerify = isOperator && request.status === "pending";
   // Kasubbag bisa setujui/tolak jika sudah diperiksa operator (verified)
   const canKasubbagDecide = isKasubbag && request.status === "verified";
-  // Operator bisa edit nama barang saat status pending, Kasubbag saat verified
-  const canEditItems = (isOperator && request.status === "pending") || (isKasubbag && request.status === "verified");
+  // Pemohon bisa edit saat revisi
+  const canEditOnRevision = isRequester && request.status === "revision";
+  // Operator bisa edit nama barang saat status pending, Kasubbag saat verified, Pemohon saat revisi
+  const canEditItems = (isOperator && request.status === "pending") || (isKasubbag && request.status === "verified") || canEditOnRevision;
+  // Satuan/jumlah editable untuk Kasubbag saat verified atau Pemohon saat revisi
+  const canEditUnitQty = canKasubbagDecide || canEditOnRevision;
 
   return (
     <div className="space-y-6">
@@ -367,7 +429,7 @@ export default function ATKRequestDetail() {
 
         <div className="pt-4 border-t border-slate-100">
           <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Alasan Permohonan</p>
-          {canKasubbagDecide ? (
+          {canKasubbagDecide || canEditOnRevision ? (
             <textarea
               value={editReason}
               onChange={e => setEditReason(e.target.value)}
@@ -379,10 +441,10 @@ export default function ATKRequestDetail() {
           )}
         </div>
 
-        {(request.reference_link || canKasubbagDecide) && (
+        {(request.reference_link || canKasubbagDecide || canEditOnRevision) && (
           <div className="pt-4 border-t border-slate-100">
             <p className="text-xs text-slate-400 font-semibold uppercase mb-2">Link Referensi</p>
-            {canKasubbagDecide ? (
+            {canKasubbagDecide || canEditOnRevision ? (
               <div className="space-y-2">
                 {editReferenceLinks.map((link, idx) => (
                   <div key={idx} className="flex items-center gap-2">
@@ -434,6 +496,57 @@ export default function ATKRequestDetail() {
           </button>
         </div>
       </div>
+
+      {/* ── PANEL REVISI UNTUK PEMOHON ── */}
+      {request.status === "revision" && isRequester && (
+        <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6 space-y-4">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
+              <Edit size={20} className="text-orange-600" />
+            </div>
+            <div className="flex-1">
+              <h2 className="font-bold text-slate-800 mb-1">Permohonan Perlu Revisi</h2>
+              <p className="text-sm text-slate-600">
+                Permohonan Anda diminta revisi. Perbaiki data di bawah ini
+                (alasan, link referensi, dan nama barang pada tabel), lalu kirim ulang.
+              </p>
+              {request.revision_notes && (
+                <div className="mt-3 bg-white border border-orange-200 rounded-xl p-3">
+                  <p className="text-xs font-bold text-orange-700 uppercase mb-1">Catatan Revisi</p>
+                  <p className="text-sm text-slate-700 italic">"{request.revision_notes}"</p>
+                </div>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={handleResubmit}
+            disabled={processing}
+            className="flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 disabled:opacity-50 transition-all"
+          >
+            {processing
+              ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+              : <ClipboardCheck size={18} />
+            }
+            Kirim Ulang Permohonan
+          </button>
+        </div>
+      )}
+
+      {/* Info untuk reviewer saat status revisi */}
+      {request.status === "revision" && !isRequester && (
+        <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5 flex items-start gap-4">
+          <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
+            <Clock size={20} className="text-orange-600" />
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-800 mb-1">Menunggu Revisi Pemohon</h2>
+            <p className="text-sm text-slate-600">
+              Permohonan ini sedang direvisi oleh pemohon. Setelah dikirim ulang,
+              pemeriksaan akan diulang dari awal oleh Operator.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* ── INFO STATUS UNTUK USER ── */}
       {isUser && (
@@ -573,7 +686,7 @@ export default function ATKRequestDetail() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-sm text-slate-600 text-center">
-                    {canKasubbagDecide ? (
+                    {canEditUnitQty ? (
                       <select
                         value={item.unit}
                         onChange={e => updateEditingItem(index, "unit", e.target.value)}
@@ -586,7 +699,7 @@ export default function ATKRequestDetail() {
                     ) : item.unit}
                   </td>
                   <td className="px-4 py-3 text-sm font-semibold text-slate-800 text-right">
-                    {canKasubbagDecide ? (
+                    {canEditUnitQty ? (
                       <input
                         type="number"
                         min={1}
@@ -658,17 +771,30 @@ export default function ATKRequestDetail() {
               className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-sm resize-none"
             />
           </div>
-          <button
-            onClick={handleVerify}
-            disabled={processing}
-            className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-all"
-          >
-            {processing
-              ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-              : <ClipboardCheck size={18} />
-            }
-            Teruskan ke Kasubbag
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleRequestRevision}
+              disabled={processing}
+              className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 disabled:opacity-50 transition-all"
+            >
+              {processing
+                ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                : <Edit size={18} />
+              }
+              Minta Revisi
+            </button>
+            <button
+              onClick={handleVerify}
+              disabled={processing}
+              className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-all"
+            >
+              {processing
+                ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                : <ClipboardCheck size={18} />
+              }
+              Teruskan ke Kasubbag
+            </button>
+          </div>
         </div>
       )}
 
@@ -724,7 +850,7 @@ export default function ATKRequestDetail() {
             />
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             <button
               onClick={handleReject}
               disabled={processing}
@@ -735,6 +861,17 @@ export default function ATKRequestDetail() {
                 : <XCircle size={18} />
               }
               Tolak
+            </button>
+            <button
+              onClick={handleRequestRevision}
+              disabled={processing}
+              className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 disabled:opacity-50 transition-all"
+            >
+              {processing
+                ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                : <Edit size={18} />
+              }
+              Minta Revisi
             </button>
             <button
               onClick={handleApprove}

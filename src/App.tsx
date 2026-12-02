@@ -12,6 +12,8 @@ import Dashboard from "./pages/Dashboard";
 import NewRequest from "./pages/NewRequest";
 import MyRequests from "./pages/MyRequests";
 import RequestDetail from "./pages/RequestDetail";
+import EditRequest from "./pages/EditRequest";
+import DeliveryDocument from "./pages/DeliveryDocument";
 import Verification from "./pages/Verification";
 import Approval from "./pages/Approval";
 import Users from "./pages/Users";
@@ -32,6 +34,7 @@ import TransferKeluar from "./pages/TransferKeluar";
 import NewTransferKeluar from "./pages/NewTransferKeluar";
 import TransferKeluarDetail from "./pages/TransferKeluarDetail";
 
+import MonitoringStok from "./pages/MonitoringStok";
 import PublicVerifyRequest from "./pages/PublicVerifyRequest";
 import PublicVerifyStockCard from "./pages/PublicVerifyStockCard";
 
@@ -78,6 +81,8 @@ function App() {
                 <Route index element={<MyRequests />} />
               </Route>
               <Route path="/app/request/:id" element={<RequestDetail />} />
+              <Route path="/app/request/:id/edit" element={<EditRequest />} />
+              <Route path="/app/request/:id/delivery" element={<DeliveryDocument />} />
               <Route path="/app/requests/:id" element={<RequestDetail />} />
 
               {/* Verifikasi & Persetujuan Permintaan ATK Harian */}
@@ -122,6 +127,11 @@ function App() {
               <Route path="/app/initial-balance" element={<SaldoAwal />} />
               <Route path="/app/stock-opname" element={<StokOpname />} />
               <Route path="/app/stock-card" element={<StockCard />} />
+              <Route path="/app/monitoring-stok" element={
+                <ProtectedRoute allowedRoles={["admin", "operator", "kasubbag"]} />
+              }>
+                <Route index element={<MonitoringStok />} />
+              </Route>
               <Route path="/app/transfer-masuk" element={<TransferMasuk />} />
               <Route path="/app/transfer-masuk/new" element={<NewTransferMasuk />} />
               <Route path="/app/transfer-masuk/:id" element={<TransferMasukDetail />} />
@@ -132,7 +142,7 @@ function App() {
               {/* Legacy redirects */}
               <Route path="/app/all-requests" element={<Navigate to="/app/verification" replace />} />
               <Route path="/app/approved-requests" element={<Navigate to="/app/verification" replace />} />
-              <Route path="/app/monitoring" element={<Navigate to="/app" replace />} />
+              <Route path="/app/monitoring" element={<Navigate to="/app/monitoring-stok" replace />} />
             </Route>
           </Route>
 
