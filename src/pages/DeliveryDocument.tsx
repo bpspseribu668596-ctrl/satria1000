@@ -1,21 +1,14 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import SignatureCanvas from "react-signature-canvas";
 import { db, type Request, type User, type Settings } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { compressSignatureToDataUrl } from "../lib/signatureUtils";
 import {
   ArrowLeft,
   Printer,
-  PenTool,
-  CheckCircle,
-  X,
   RefreshCw,
 } from "lucide-react";
-
-type SigTarget = "penerima" | "penyerah";
 
 export default function DeliveryDocument() {
   const { id } = useParams();
@@ -30,16 +23,11 @@ export default function DeliveryDocument() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Modal state — target menentukan siapa yang TTD
-  const [sigTarget, setSigTarget] = useState<SigTarget | null>(null);
-  const sigRef = useRef<SignatureCanvas>(null);
-
   // Preview TTD baru (ditampilkan di dokumen sebelum disimpan)
   const [previewPenerima, setPreviewPenerima] = useState<string | null>(null);
   const [previewPenyerah, setPreviewPenyerah] = useState<string | null>(null);
 
   const canDeliver = user?.role?.some(r => ["operator", "admin"].includes(r)) ?? false;
-  const isRequester = request?.requester_id === user?.id;
 
   const loadData = async () => {
     if (!id) return;
@@ -60,95 +48,40 @@ export default function DeliveryDocument() {
     ]);
     setRequester(req_user || null);
     setOperator(op_user || null);
+
+    // Tampilkan tanda tangan yang sudah pernah tersimpan.
+    // Prioritas: tanda tangan pada transaksi ini, lalu tanda tangan profil pengguna.
+    setPreviewPenerima(req.requester_signature || req_user?.signature || null);
+    setPreviewPenyerah(req.verifier_signature || op_user?.signature || null);
+
     setLoading(false);
   };
 
   useEffect(() => { loadData(); }, [id]);
 
-  const openSigModal = (target: SigTarget) => {
-    // Buka kanvas kosong. Preview tanda tangan baru yang sudah disimpan
-    // tetap ditampilkan jika pengguna membatalkan proses tanda tangan ulang.
-    setSigTarget(target);
-  };
+  // Penyerahan hanya mengubah status transaksi. Tanda tangan tetap memakai
+  // data yang sudah tersimpan pada transaksi/profil dan tidak dapat diedit di halaman ini.
+  const handleConfirmDelivery = async () => {
+    if (!request || !user || !canDeliver) return;
 
-  // Bersihkan kanvas setiap kali modal dibuka (sigTarget berubah dari null ke nilai)
-  useEffect(() => {
-    if (sigTarget) {
-      const timer = setTimeout(() => {
-        sigRef.current?.clear();
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [sigTarget]);
-
-  const handleSaveSignature = async () => {
-    if (!request || !user || !sigTarget) return;
+    const ok = await confirm(
+      "Konfirmasi penyerahan barang? Stok akan terhitung keluar.",
+      { confirmLabel: "Ya, Serahkan" }
+    );
+    if (!ok) return;
 
     setActionLoading(true);
     try {
-      let sig: string | null = null;
-      if (sigRef.current && !sigRef.current.isEmpty()) {
-        sig = sigRef.current.toDataURL();
-        if (sig && sig.length > 50000) {
-          sig = await compressSignatureToDataUrl(sig);
-        }
-      }
-
-      // Tanda tangan baru wajib dibubuhkan; jangan gunakan TTD lama dari database.
-      if (!sig) {
-        await alert("Silakan bubuhkan tanda tangan terlebih dahulu.");
-        return;
-      }
-
-      if (sigTarget === "penyerah") {
-        // Jika belum diserahkan: sekaligus ubah status → diserahkan
-        if (request.status === "approved") {
-          const ok = await confirm(
-            "Konfirmasi penyerahan barang? Stok akan terhitung keluar.",
-            { confirmLabel: "Ya, Serahkan" }
-          );
-          if (!ok) { setActionLoading(false); return; }
-          await db.requests.update(request.id!, {
-            status: "diserahkan",
-            delivered_by: user.id,
-            delivered_at: new Date().toISOString(),
-            ...(sig ? { verifier_signature: sig } : {}),
-            updated_at: new Date().toISOString(),
-          });
-        } else {
-          // Sudah diserahkan — hanya update TTD penyerah
-          if (sig) {
-            await db.requests.update(request.id!, {
-              verifier_signature: sig,
-              updated_at: new Date().toISOString(),
-            });
-          }
-        }
-        if (sig) setPreviewPenyerah(sig);
-      } else {
-        // penerima — update requester_signature
-        if (sig) {
-          await db.requests.update(request.id!, {
-            requester_signature: sig,
-            updated_at: new Date().toISOString(),
-          });
-          // Simpan juga ke profil user
-          if (requester?.id) {
-            db.users.update(requester.id, { signature: sig }).catch(() => {});
-          }
-          setPreviewPenerima(sig);
-        }
-      }
-
-      setSigTarget(null);
+      await db.requests.update(request.id!, {
+        status: "diserahkan",
+        delivered_by: user.id,
+        delivered_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
       await loadData();
-      await alert(
-        sigTarget === "penyerah" && request.status === "approved"
-          ? "Barang berhasil diserahkan!"
-          : "Tanda tangan berhasil disimpan."
-      );
+      await alert("Barang berhasil dikonfirmasi telah diserahkan.");
     } catch (err) {
-      await alert("Gagal: " + (err as Error).message);
+      await alert("Gagal mengonfirmasi penyerahan: " + (err as Error).message);
     } finally {
       setActionLoading(false);
     }
@@ -174,20 +107,9 @@ export default function DeliveryDocument() {
   if (!request) return null;
 
   const isDiserahkan = request.status === "diserahkan";
-  const orgName = settings?.org_name || "BADAN PUSAT STATISTIK KEPULAUAN SERIBU";
   const logoUrl = settings?.logo_url || "/bpslogo.svg";
-  const address = settings?.address || "";
   const city = settings?.city || "Kepulauan Seribu";
-  const year = settings?.budget_year || new Date().getFullYear();
   const deliveryDate = request.delivered_at || new Date().toISOString();
-
-  const modalTitle = sigTarget === "penyerah"
-    ? isDiserahkan ? "Tanda Tangan Ulang — Penyerah" : "Tanda Tangan Penyerahan"
-    : "Tanda Tangan Ulang — Penerima";
-
-  const modalSubtitle = sigTarget === "penyerah"
-    ? isDiserahkan ? "Perbarui tanda tangan Operator penyerah" : "Bubuhkan TTD sebagai bukti penyerahan barang"
-    : "Bubuhkan tanda tangan penerima barang";
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -203,15 +125,6 @@ export default function DeliveryDocument() {
           Kembali
         </button>
         <div className="flex items-center gap-3">
-          {!isDiserahkan && canDeliver && (
-            <button
-              onClick={() => openSigModal("penyerah")}
-              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all"
-            >
-              <PenTool size={18} />
-              Tanda Tangan & Serahkan
-            </button>
-          )}
           <button
             onClick={() => window.print()}
             className="flex items-center gap-2 px-5 py-2.5 bg-slate-700 text-white rounded-xl font-bold hover:bg-slate-800 transition-all"
@@ -339,16 +252,6 @@ export default function DeliveryDocument() {
                 ) : (
                   <div className="w-full h-24" />
                 )}
-                {(isRequester || canDeliver) && (
-                  <button
-                    type="button"
-                    onClick={() => openSigModal("penerima")}
-                    className="print:hidden absolute inset-0 flex items-center justify-center bg-blue-600/80 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold gap-1.5"
-                  >
-                    <PenTool size={14} />
-                    Tanda Tangan
-                  </button>
-                )}
               </div>
               <p className="text-sm font-semibold underline underline-offset-2">
                 {requester?.name || "-"}
@@ -372,16 +275,6 @@ export default function DeliveryDocument() {
                 ) : (
                   <div className="w-full h-24" />
                 )}
-                {canDeliver && (
-                  <button
-                    type="button"
-                    onClick={() => openSigModal("penyerah")}
-                    className="print:hidden absolute inset-0 flex items-center justify-center bg-emerald-600/80 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold gap-1.5"
-                  >
-                    <PenTool size={14} />
-                    Tanda Tangan
-                  </button>
-                )}
               </div>
               <p className="text-sm font-semibold underline underline-offset-2">
                 {operator?.name || user?.name || "M. Irvan"}
@@ -399,108 +292,30 @@ export default function DeliveryDocument() {
         <div className="print:hidden max-w-[794px] mx-auto mb-8 px-4">
           <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-center justify-between gap-4">
             <p className="text-sm text-amber-800">
-              <strong>Belum Diserahkan.</strong> Stok baru terhitung keluar setelah Operator menandatangani dan mengonfirmasi penyerahan.
+              <strong>Belum Diserahkan.</strong> Tanda tangan ditampilkan dari data yang sudah tersimpan. Stok akan terhitung keluar setelah Operator mengonfirmasi penyerahan.
             </p>
             {canDeliver && (
               <button
-                onClick={() => openSigModal("penyerah")}
-                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 shrink-0 transition-all"
+                onClick={handleConfirmDelivery}
+                disabled={actionLoading}
+                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 shrink-0 transition-all"
               >
-                <PenTool size={16} />
-                Tanda Tangan & Serahkan
+                {actionLoading ? "Memproses..." : "Konfirmasi Penyerahan"}
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* INFO TTD ulang saat sudah diserahkan */}
-      {isDiserahkan && (isRequester || canDeliver) && (
-        <div className="print:hidden max-w-[794px] mx-auto mb-8 px-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-3 text-sm text-slate-600">
-            <RefreshCw size={16} className="text-slate-400 shrink-0" />
-            <span>
-              Arahkan kursor ke area tanda tangan pada dokumen untuk memperbarui tanda tangan
-              <strong> Penerima</strong> maupun <strong>Penyerah</strong>.
-            </span>
-          </div>
+      {/* INFO TANDA TANGAN */}
+      <div className="print:hidden max-w-[794px] mx-auto mb-8 px-4">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-3 text-sm text-slate-600">
+          <RefreshCw size={16} className="text-slate-400 shrink-0" />
+          <span>
+            Tanda tangan Penerima dan Penyerah diambil dari data transaksi atau profil pengguna yang sudah tersimpan dan hanya ditampilkan pada dokumen ini.
+          </span>
         </div>
-      )}
-
-      {/* MODAL TANDA TANGAN */}
-      {sigTarget && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className={`p-5 border-b flex items-center justify-between ${
-              sigTarget === "penyerah" ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-200"
-            }`}>
-              <div>
-                <h3 className="font-bold text-slate-800">{modalTitle}</h3>
-                <p className="text-xs text-slate-500">{modalSubtitle}</p>
-              </div>
-              <button
-                onClick={() => setSigTarget(null)}
-                className="p-2 hover:bg-white rounded-full text-slate-400 transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3">
-              <div className={`border-2 border-dashed rounded-2xl p-2 bg-slate-50 ${
-                sigTarget === "penyerah" ? "border-emerald-300" : "border-blue-300"
-              }`}>
-                <SignatureCanvas
-                  ref={sigRef}
-                  penColor="#0f172a"
-                  canvasProps={{
-                    className: "w-full h-40 bg-white rounded-xl cursor-crosshair shadow-inner",
-                  }}
-                />
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => sigRef.current?.clear()}
-                  className="text-xs text-red-500 font-bold hover:underline"
-                >
-                  Hapus Coretan
-                </button>
-              </div>
-              <p className="text-xs text-slate-400">
-                Bubuhkan tanda tangan baru pada area di atas. Tanda tangan lama tidak digunakan otomatis.
-              </p>
-            </div>
-
-            <div className="p-5 border-t border-slate-100 flex gap-3">
-              <button
-                onClick={() => setSigTarget(null)}
-                className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleSaveSignature}
-                disabled={actionLoading}
-                className={`flex-1 py-3 text-white rounded-xl font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2 transition-all ${
-                  sigTarget === "penyerah"
-                    ? "bg-emerald-600 hover:bg-emerald-700"
-                    : "bg-blue-600 hover:bg-blue-700"
-                }`}
-              >
-                {actionLoading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                ) : (
-                  <CheckCircle size={16} />
-                )}
-                {sigTarget === "penyerah" && !isDiserahkan
-                  ? "Konfirmasi Penyerahan"
-                  : "Simpan Tanda Tangan"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Print CSS */}
       <style>{`

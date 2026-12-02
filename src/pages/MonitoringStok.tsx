@@ -35,7 +35,7 @@ export default function MonitoringStok() {
       ] = await Promise.all([
         db.initial_balances.where("year").equals(currentYear).toArray(),
         db.purchase_items.toArray(),
-        db.requests.where("status").equals("diserahkan").toArray(),
+        db.requests.where("status").equals("approved").toArray(),
         db.transfer_masuk_items.toArray(),
         db.transfer_keluar_items.toArray(),
       ]);

@@ -36,8 +36,6 @@ export default function RequestDetail() {
   const verifierSigRef = useRef<SignatureCanvas>(null);
   const supervisorSigRef = useRef<SignatureCanvas>(null);
   const requesterSigRef = useRef<SignatureCanvas>(null);
-  const deliverySigRef = useRef<SignatureCanvas>(null);
-  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
 
   const [request, setRequest] = useState<Request | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -48,6 +46,8 @@ export default function RequestDetail() {
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRequesterSigModal, setShowRequesterSigModal] = useState(false);
   const [editRequesterSignature, setEditRequesterSignature] = useState<string | null>(null);
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
+  const deliverySigRef = useRef<SignatureCanvas>(null);
 
   // Bank Tanda Tangan Pegawai
   const [signatureBank, setSignatureBank] = useState<Array<{
@@ -92,6 +92,7 @@ export default function RequestDetail() {
     : (docNumberMonth || request?.document_number || "");
 
   async function loadData() {
+    try {
     const [req, usrs, sett] = await Promise.all([
       db.requests.get(Number(id)),
       db.users.toArray(),
@@ -130,7 +131,7 @@ export default function RequestDetail() {
       db.purchase_items.toArray(),
       db.atk_requests.where("status").equals("approved").toArray(),
       db.atk_request_items.toArray(),
-      db.requests.where("status").equals("diserahkan").toArray(),
+      db.requests.where("status").equals("approved").toArray(),
       db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
       db.requests.toArray(),
       db.transfer_masuk_items.toArray(),
@@ -312,6 +313,10 @@ export default function RequestDetail() {
 
     setItemsWithStock(withStock);
     setLoading(false);
+    } catch (err) {
+      console.error("RequestDetail loadData error:", err);
+      setLoading(false);
+    }
   }
 
   const openItemSelector = (i: number) => {
@@ -360,8 +365,7 @@ export default function RequestDetail() {
   const statusLabels: Record<string, string> = {
     pending_verification: "Menunggu Verifikasi",
     verified: "Terverifikasi - Menunggu Persetujuan",
-    approved: "Disetujui — Perlu Diserahkan",
-    diserahkan: "Diserahkan",
+    approved: "Disetujui",
     rejected: "Ditolak",
     revision_requested: "Perlu Revisi",
   };
@@ -369,8 +373,7 @@ export default function RequestDetail() {
   const statusStyles: Record<string, string> = {
     pending_verification: "bg-yellow-100 text-yellow-700",
     verified: "bg-blue-100 text-blue-700",
-    approved: "bg-emerald-100 text-emerald-700",
-    diserahkan: "bg-teal-100 text-teal-700",
+    approved: "bg-green-100 text-green-700",
     rejected: "bg-red-100 text-red-700",
     revision_requested: "bg-orange-100 text-orange-700",
   };
@@ -472,7 +475,7 @@ export default function RequestDetail() {
       updated_at: new Date().toISOString(),
     });
     setShowApproveModal(false);
-    navigate("/app/approval");
+    navigate(`/app/request/${request.id}/delivery`);
   };
 
   const handleReject = async () => {
@@ -499,35 +502,6 @@ export default function RequestDetail() {
       updated_at: new Date().toISOString(),
     });
     navigate("/app/verification");
-  };
-
-  // Operator: tandatangani & serahkan barang → status: diserahkan (stok baru terhitung keluar)
-  const handleDeliver = async () => {
-    if (!request || !user) return;
-    const ok = await confirm("Tanda tangani dan serahkan barang kepada pemohon? Stok akan terhitung keluar setelah penyerahan.", { confirmLabel: "Ya, Serahkan" });
-    if (!ok) return;
-    setActionLoading(true);
-    try {
-      // TTD operator: gunakan hasil gambar jika ada, atau TTD verifikasi sebelumnya
-      let operatorSig = deliverySigRef.current?.toDataURL() || null;
-      if (operatorSig && operatorSig.length > 50000) {
-        operatorSig = await compressSignatureToDataUrl(operatorSig);
-      }
-
-      await db.requests.update(request.id!, {
-        status: "diserahkan",
-        delivered_by: user.id,
-        delivered_at: new Date().toISOString(),
-        ...(operatorSig ? { verifier_signature: operatorSig } : {}),
-        updated_at: new Date().toISOString(),
-      });
-      await alert("Barang berhasil diserahkan! Stok telah terhitung keluar.");
-      loadData();
-    } catch (err) {
-      await alert("Gagal: " + (err as Error).message);
-    } finally {
-      setActionLoading(false);
-    }
   };
 
   const handleSaveAdmin = async () => {
@@ -563,13 +537,54 @@ export default function RequestDetail() {
     }
   };
 
+  // Konfirmasi penyerahan barang oleh operator
+  const handleDeliver = async () => {
+    if (!request || !user) return;
+
+    setActionLoading(true);
+    try {
+      let signature: string | null = null;
+
+      if (deliverySigRef.current && !deliverySigRef.current.isEmpty()) {
+        signature = deliverySigRef.current.toDataURL();
+        if (signature.length > 50000) {
+          signature = await compressSignatureToDataUrl(signature);
+        }
+      }
+
+      // Jika kanvas kosong, gunakan TTD verifikator yang sudah tersimpan.
+      signature = signature || request.verifier_signature || user.signature || null;
+
+      if (!signature) {
+        await alert("Tanda tangan belum tersedia. Silakan bubuhkan tanda tangan terlebih dahulu.");
+        return;
+      }
+
+      await db.requests.update(request.id!, {
+        status: "diserahkan",
+        verifier_signature: signature,
+        delivered_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+
+      setShowDeliveryModal(false);
+      await loadData();
+      await alert("Barang berhasil dikonfirmasi telah diserahkan.");
+    } catch (err) {
+      await alert("Gagal mengonfirmasi penyerahan: " + (err as Error).message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const saveNewSignatureToState = (sigData: string) => {
     setEditRequesterSignature(sigData);
     if (saveToUserBank) {
       const curU = users.find(u => u.id === editRequesterId);
-      const name = curU?.name || requester?.name || "Pegawai";
-      const nip = curU?.nip || requester?.nip || "";
-      const workUnit = curU?.bagian || requester?.bagian || "";
+      const reqU = request ? users.find(u => u.id === request.requester_id) : null;
+      const name = curU?.name || reqU?.name || "Pegawai";
+      const nip = curU?.nip || reqU?.nip || "";
+      const workUnit = curU?.bagian || reqU?.bagian || "";
 
       setSignatureBank(prev => {
         const key = curU ? curU.id : 0;
@@ -1585,33 +1600,15 @@ export default function RequestDetail() {
         )}
 
         {/* Shortcut ke halaman penyerahan */}
-        {(request.status === "approved" || request.status === "diserahkan") && (
+        {request.status === "approved" && (
           <div className="print:hidden">
             <button
               onClick={() => navigate(`/app/request/${request.id}/delivery`)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm w-full justify-center transition-all ${
-                request.status === "approved"
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-              }`}
+              className="flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm w-full justify-center transition-all"
             >
-              {request.status === "approved" ? (
-                <>
-                  <PenTool size={18} />
-                  Buka Surat Tanda Terima &amp; Serahkan Barang
-                </>
-              ) : (
-                <>
-                  <Printer size={18} />
-                  Buka &amp; Cetak Surat Tanda Terima
-                </>
-              )}
+              <PenTool size={18} />
+              Buka &amp; Cetak Surat Tanda Terima
             </button>
-            {request.status === "approved" && (
-              <p className="text-xs text-emerald-700 text-center mt-2">
-                Kalkulasi stok keluar baru berjalan setelah status menjadi "Diserahkan"
-              </p>
-            )}
           </div>
         )}
 

@@ -49,7 +49,7 @@ export default function NewTransferKeluar() {
         db.purchase_items.toArray(),
         db.atk_requests.where("status").equals("approved").toArray(),
         db.atk_request_items.toArray(),
-        db.requests.where("status").equals("diserahkan").toArray(),
+        db.requests.where("status").equals("approved").toArray(),
         db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
         db.transfer_masuk_items.toArray(),
         db.transfer_keluar_items.toArray(),
