@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useLocation, Link } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation, Link, useMatch, useResolvedPath } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
@@ -75,6 +75,55 @@ const navItems: NavItem[] = [
 ];
 
 // Inner component — needs to be inside SidebarProvider to use useSidebar
+function SidebarNavItem({
+  item,
+  user,
+  location,
+  onNavigate,
+}: {
+  item: Extract<NavItem, { type: "link" }>;
+  user: { role: string[] } | null;
+  location: { pathname: string };
+  onNavigate: () => void;
+}) {
+  const Icon = item.icon;
+  const resolved = useResolvedPath(item.to);
+  const matchExact = useMatch({ path: resolved.pathname, end: true });
+  const isChildActive = item.childPaths?.some((p) => location.pathname.startsWith(p)) ?? false;
+
+  // /app/request/:id → Verifikasi Permintaan (operator/kasubbag/admin) atau Permintaan ATK (user)
+  const isRequestDetail = /^\/app\/request\/\d+/.test(location.pathname);
+  const isPrivileged = (user?.role as string[]).some((r) => ["admin", "operator", "kasubbag"].includes(r));
+  const isRequestDetailActive =
+    isRequestDetail &&
+    (
+      (item.to === "/app/verification" && isPrivileged) ||
+      (item.to === "/app/my-requests" && !isPrivileged)
+    );
+
+  // /app/atk-requests/:id (bukan /new) → Verifikasi Pengadaan (operator/kasubbag/admin) atau Permohonan Pengadaan ATK (user)
+  const isATKDetail = /^\/app\/atk-requests\/\d+/.test(location.pathname);
+  const isATKDetailActive =
+    isATKDetail &&
+    (
+      (item.to === "/app/approval" && isPrivileged) ||
+      (item.to === "/app/atk-requests" && !isPrivileged)
+    );
+
+  const isActive = !!matchExact || isChildActive || isRequestDetailActive || isATKDetailActive;
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+        <NavLink to={item.to} end={item.to === "/app"} onClick={onNavigate}>
+          <Icon />
+          <span>{item.label}</span>
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
 function AppSidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -156,36 +205,15 @@ function AppSidebar() {
           <SidebarGroup key={section.label}>
             <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
             <SidebarMenu>
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                const isChildActive = item.childPaths?.some((p) =>
-                  location.pathname.startsWith(p)
-                ) ?? false;
-                const isRequestDetail = /^\/app\/request\/\d+/.test(location.pathname);
-                const isRequestDetailActive = isRequestDetail && (
-                  item.to === "/app/my-requests" ||
-                  (item.to === "/app/verification" && (user?.role as string[]).some(r => ["admin", "operator"].includes(r)))
-                );
-
-                return (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isChildActive || isRequestDetailActive}
-                      tooltip={item.label}
-                    >
-                      <NavLink
-                        to={item.to}
-                        end={item.to === "/app"}
-                        onClick={() => setOpenMobile(false)}
-                      >
-                        <Icon />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {section.items.map((item) => (
+                <SidebarNavItem
+                  key={item.to}
+                  item={item}
+                  user={user ? { role: (user.role as string[]) } : null}
+                  location={location}
+                  onNavigate={() => setOpenMobile(false)}
+                />
+              ))}
             </SidebarMenu>
           </SidebarGroup>
         ))}

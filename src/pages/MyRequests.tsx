@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import RequestDetailSheet from "../components/RequestDetailSheet";
 
 type StatusVariant = "default" | "secondary" | "destructive" | "outline";
 
@@ -31,6 +32,7 @@ export default function MyRequests() {
   const { user } = useAuth();
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const loadData = async () => {
     try {
@@ -97,9 +99,10 @@ export default function MyRequests() {
               const config = statusConfig[req.status];
               return (
                 <div key={req.id}>
-                  <Link
-                    to={`/app/request/${req.id}`}
-                    className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(req.id!)}
+                    className="w-full flex items-center justify-between gap-3 px-6 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -121,7 +124,7 @@ export default function MyRequests() {
                       </Badge>
                       <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
                     </div>
-                  </Link>
+                  </button>
                   {index < requests.length - 1 && <Separator />}
                 </div>
               );
@@ -129,6 +132,11 @@ export default function MyRequests() {
           )}
         </CardContent>
       </Card>
+
+      <RequestDetailSheet
+        requestId={selectedId}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

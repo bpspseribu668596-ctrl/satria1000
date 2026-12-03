@@ -15,7 +15,6 @@ import {
   CheckCircle,
   XCircle,
   Edit,
-  MessageSquare,
   Printer,
   Plus,
   Search,
@@ -381,27 +380,6 @@ export default function RequestDetail() {
     revision_requested: "bg-orange-100 text-orange-700",
   };
 
-  // WhatsApp reminder
-  const sendWhatsAppReminder = async () => {
-    if (!settings?.whatsapp_number) {
-      await alert("Nomor WhatsApp belum diatur di Pengaturan");
-      return;
-    }
-    const requester = users.find((u) => u.id === request!.requester_id) || getUser(request!.requester_id);
-    const message = encodeURIComponent(
-      `📋 *Formulir Permintaan ATK*\n` +
-        `No. Dokumen: ${effectiveDocNumber}\n` +
-        `Pemohon: ${requester?.name || "Unknown"}\n` +
-        `Status: ${statusLabels[request!.status]}\n` +
-        `Tanggal: ${new Date(request!.submission_date).toLocaleDateString("id-ID")}\n\n` +
-        `Mohon segera ditindaklanjuti. Terima kasih.`,
-    );
-    window.open(
-      `https://wa.me/${settings.whatsapp_number}?text=${message}`,
-      "_blank",
-    );
-  };
-
   // Print PDF
   const handlePrint = () => {
     window.print();
@@ -695,13 +673,6 @@ export default function RequestDetail() {
           Kembali
         </button>
         <div className="flex gap-2">
-          <button
-            onClick={sendWhatsAppReminder}
-            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700"
-          >
-            <MessageSquare size={18} />
-            WhatsApp
-          </button>
           <button
             onClick={handlePrint}
             className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-xl font-semibold hover:bg-slate-700"

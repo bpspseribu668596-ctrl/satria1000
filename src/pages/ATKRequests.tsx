@@ -4,7 +4,6 @@ import {
   db,
   type ATKRequest,
   type ATKRequestItem,
-  type Settings,
 } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +13,6 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  MessageCircle,
   Trash2,
   ClipboardCheck,
   Edit,
@@ -25,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import ATKRequestDetailSheet from "../components/ATKRequestDetailSheet";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -40,7 +39,7 @@ export default function ATKRequests() {
   const [filter, setFilter] = useState<
     "all" | "pending" | "verified" | "approved" | "rejected" | "revision"
   >("all");
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const loadRequests = async () => {
     try {
@@ -90,44 +89,12 @@ export default function ATKRequests() {
 
     useEffect(() => {
     loadRequests();
-    db.settings.get(1).then((s: Settings | undefined) => setSettings(s || null));
   }, []);
 
   const filteredRequests = requests.filter((req) => {
     if (filter === "all") return true;
     return req.status === filter;
   });
-
-  const sendWhatsAppReminder = async (e: React.MouseEvent, request: RequestWithItems) => {
-    e.stopPropagation();
-    if (!settings?.whatsapp_number) {
-      await alert("Nomor WhatsApp admin belum diatur di Pengaturan");
-      return;
-    }
-
-    const itemList = request.items
-      .map((i) => `• ${i.item_name} - ${i.quantity} ${i.unit}`)
-      .join("\n");
-
-    const message = `📦 *REMINDER REQUEST ATK*
-
-No. Dokumen: ${request.document_number}
-Pemohon: ${request.requester_name}
-Tanggal: ${new Date(request.created_at).toLocaleDateString("id-ID")}
-Status: ${request.status.toUpperCase()}
-
-*Daftar Item:*
-${itemList}
-
-*Alasan:*
-${request.reason}
-
-Mohon segera ditindaklanjuti. Terima kasih.`;
-
-    const waNumber = settings.whatsapp_number.replace(/\D/g, "");
-    const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, "_blank");
-  };
 
   const handleDelete = async (e: React.MouseEvent, request: RequestWithItems) => {
     e.stopPropagation();
@@ -230,7 +197,11 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
               </TableHeader>
               <TableBody>
                 {filteredRequests.map((request) => (
-                  <TableRow key={request.id} className="cursor-pointer" onClick={() => navigate(`/app/atk-requests/${request.id}`)}>
+                  <TableRow
+                    key={request.id}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedId(request.id!)}
+                  >
                     <TableCell className="font-medium">{request.document_number}</TableCell>
                     {user?.role?.includes("admin") && <TableCell className="text-muted-foreground">{request.requester_name}</TableCell>}
                     <TableCell className="text-muted-foreground text-sm">{new Date(request.created_at).toLocaleDateString("id-ID")}</TableCell>
@@ -238,9 +209,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
                     <TableCell className="text-center">{getStatusBadge(request.status)}</TableCell>
                     <TableCell>
                       <div className="flex items-center justify-center gap-1">
-                        <Button size="icon" variant="ghost" className="text-green-600 hover:text-green-700" onClick={(e) => sendWhatsAppReminder(e, request)} title="Kirim Reminder WA">
-                          <MessageCircle className="h-4 w-4" />
-                        </Button>
                         {(request.status === "pending" && (request.requester_id === user?.id || user?.role?.includes("admin"))) && (
                           <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(e, request)} title="Hapus">
                             <Trash2 className="h-4 w-4" />
@@ -255,6 +223,11 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
           )}
         </CardContent>
       </Card>
+
+      <ATKRequestDetailSheet
+        requestId={selectedId}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

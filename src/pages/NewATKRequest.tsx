@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { db, type Settings } from "../lib/db";
+import { db } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { UNIT_OPTIONS } from "../lib/units";
@@ -13,7 +13,6 @@ import {
   Trash2,
   Save,
   ExternalLink,
-  MessageCircle,
   CheckCircle,
   LinkIcon,
   AlignLeft,
@@ -40,11 +39,8 @@ export default function NewATKRequest() {
     id: number;
     docNumber: string;
   } | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
 
-  useEffect(() => {
-    db.settings.get(1).then(setSettings);
-  }, [user]);
+  useEffect(() => {}, [user]);
 
   const addRow = () => {
     setItems([...items, { item_name: "", unit: "pcs", quantity: 1 }]);
@@ -122,48 +118,11 @@ export default function NewATKRequest() {
         });
       }
 
-      setSavedRequest({ id: requestId as number, docNumber });
     } catch (err) {
       await alert("Gagal menyimpan: " + (err as Error).message);
     } finally {
       setSaving(false);
     }
-  };
-
-  const sendWhatsAppReminder = async () => {
-    if (!savedRequest || !settings?.whatsapp_number) {
-      await alert("Nomor WhatsApp admin belum diatur di Pengaturan");
-      return;
-    }
-
-    const itemList = items
-      .filter((i) => i.item_name.trim())
-      .map((i) => `• ${i.item_name} - ${i.quantity} ${i.unit}`)
-      .join("\n");
-
-    const combinedLinks = referenceLinks
-      .map((l) => l.trim())
-      .filter((l) => l !== "")
-      .join("\n");
-
-    const message = `📦 *REQUEST ATK BARU*
-
-No. Dokumen: ${savedRequest.docNumber}
-Pemohon: ${user?.name || ""}
-Unit Kerja: ${user?.bagian || ""}
-
-*Daftar Item:*
-${itemList}
-
-*Alasan:*
-${reason || "-"}
-${combinedLinks ? `\n*Link Referensi:*\n${combinedLinks}` : ""}
-
-Mohon segera diproses. Terima kasih.`;
-
-    const waNumber = settings.whatsapp_number.replace(/\D/g, "");
-    const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, "_blank");
   };
 
   // --- Success State ---
@@ -184,15 +143,6 @@ Mohon segera diproses. Terima kasih.`;
             </span>
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            {settings?.whatsapp_number && (
-              <button
-                onClick={sendWhatsAppReminder}
-                className="flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-all shadow-md shadow-green-100"
-              >
-                <MessageCircle size={20} />
-                Kirim Reminder WA
-              </button>
-            )}
             <button
               onClick={() => navigate("/app/atk-requests")}
               className="flex items-center justify-center gap-2 px-6 py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all"

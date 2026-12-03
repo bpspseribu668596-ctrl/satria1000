@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   CheckCircle,
   XCircle,
-  MessageCircle,
   ExternalLink,
   Printer,
   ClipboardCheck,
@@ -284,16 +283,6 @@ export default function ATKRequestDetail() {
     }
   };
 
-  const sendWhatsAppReminder = async () => {
-    if (!request || !settings?.whatsapp_number) {
-      await alert("Nomor WhatsApp admin belum diatur di Pengaturan");
-      return;
-    }
-    const itemList = request.items.map(i => `• ${i.item_name} - ${i.quantity} ${i.unit}`).join("\n");
-    const message = `📦 *REMINDER PERMOHONAN ATK*\n\nNo. Dokumen: ${request.document_number}\nPemohon: ${request.requester_name}\nTanggal: ${new Date(request.created_at).toLocaleDateString("id-ID")}\nStatus: ${statusLabel(request.status)}\n\n*Daftar Item:*\n${itemList}\n\n*Alasan:*\n${request.reason}${request.reference_link ? `\n\n*Link Referensi:*\n${request.reference_link}` : ""}\n\nMohon segera ditindaklanjuti. Terima kasih.`;
-    window.open(`https://wa.me/${settings.whatsapp_number.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`, "_blank");
-  };
-
   const statusLabel = (status: string) => {
     const map: Record<string, string> = {
       pending: "Menunggu Pemeriksaan",
@@ -491,9 +480,6 @@ export default function ATKRequestDetail() {
         )}
 
         <div className="pt-4 border-t border-slate-100 flex gap-2 print:hidden">
-          <button onClick={sendWhatsAppReminder} className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl font-semibold text-sm hover:bg-green-700">
-            <MessageCircle size={16} /> Kirim Reminder WA
-          </button>
           <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-xl font-semibold text-sm hover:bg-slate-700">
             <Printer size={16} /> Cetak PDF
           </button>
