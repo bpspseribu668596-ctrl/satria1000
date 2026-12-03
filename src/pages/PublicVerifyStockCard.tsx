@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
 import { processFifoTransactions, type RawStockTx, type CalculatedStockTx as StockTransaction } from "../lib/stockCalculations";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 
 type RawStockTransaction = RawStockTx;
 

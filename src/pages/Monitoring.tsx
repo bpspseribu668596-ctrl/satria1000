@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { db } from "../lib/db";
 import { Package, TrendingUp, AlertTriangle } from "lucide-react";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 
 interface StockItem {
   atk_item_id: number | null;

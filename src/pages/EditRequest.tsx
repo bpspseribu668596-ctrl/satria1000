@@ -7,6 +7,10 @@ import { UNIT_OPTIONS } from "../lib/units";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface EditableItem {
   name: string;

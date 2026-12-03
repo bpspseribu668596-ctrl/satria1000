@@ -2,25 +2,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { db, type Purchase, type PurchaseItem, type Settings, type ATKItem } from "../lib/db";
-import {
-  ArrowLeft,
-  Calendar,
-  Store,
-  FileText,
-  DollarSign,
-  Eye,
-  Printer,
-  X,
-  Pencil,
-  Check,
-  Upload,
-  Plus,
-  Trash2,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Store, FileText, DollarSign, Eye, Printer, X, Pencil, Check, Upload, Plus, Trash2, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface PurchaseWithItems extends Purchase {
   items: PurchaseItem[];

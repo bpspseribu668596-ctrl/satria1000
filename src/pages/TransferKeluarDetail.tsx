@@ -2,22 +2,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { db, type TransferKeluar, type TransferKeluarItem, type Settings, type ATKItem } from "../lib/db";
-import {
-  ArrowLeft,
-  FileText,
-  Calendar,
-  Building2,
-  Eye,
-  X,
-  Pencil,
-  Check,
-  Upload,
-  Printer,
-  Plus,
-  Trash2,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, FileText, Calendar, Building2, Eye, X, Pencil, Check, Upload, Printer, Plus, Trash2, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { Button } from "@/components/ui/button";
 
 interface EditableTransferItem extends Omit<TransferKeluarItem, "id" | "transfer_id"> {
   id?: number;

@@ -22,6 +22,9 @@ import {
 import { UNIT_OPTIONS } from "../lib/units";
 import Dialog from "../components/Dialog";
 import { useDialog } from "../hooks/useDialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];

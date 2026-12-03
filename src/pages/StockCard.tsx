@@ -3,6 +3,10 @@ import { db, type ATKItem, type InitialBalance, type User, type Purchase, type A
 import { Printer, FileSpreadsheet, Search, X } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
 import { processFifoTransactions, type RawStockTx, type CalculatedStockTx as StockTransaction } from "../lib/stockCalculations";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type RawStockTransaction = RawStockTx;
 
@@ -463,98 +467,75 @@ export default function StockCard() {
   const handlePrint = () => window.print();
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6 print:hidden shadow-sm">
-        <h1 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
-          <FileSpreadsheet className="text-blue-600" />
-          Kartu Kendali Persediaan
-        </h1>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <div className="md:col-span-2 relative" ref={dropdownRef}>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">
-              Cari Nama Barang (bisa diketik)
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search size={18} className="text-slate-400" />
-              </div>
-              <input 
-                type="text"
-                placeholder={selectedItemId ? atkItems.find(i => i.id === selectedItemId)?.name : "Ketik minimal 3 huruf..."}
-                value={searchQuery}
-                onFocus={() => setIsDropdownOpen(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setIsDropdownOpen(true);
-                }}
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none transition-all"
-              />
-              { (searchQuery || selectedItemId) && (
-                <button 
-                  onClick={() => { setSelectedItemId(null); setSearchQuery(""); }}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-red-500"
-                >
-                  <X size={18} />
-                </button>
-              )}
-            </div>
-
-            {isDropdownOpen && (
-              <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto">
-                {filteredItems.length === 0 ? (
-                  <div className="p-4 text-center text-slate-500 italic">Barang tidak ditemukan</div>
-                ) : (
-                  filteredItems.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => {
-                        setSelectedItemId(item.id!);
-                        setSearchQuery("");
-                        setIsDropdownOpen(false);
-                      }}
-                      className={`px-4 py-2.5 cursor-pointer hover:bg-blue-50 flex flex-col ${selectedItemId === item.id ? 'bg-blue-50' : ''}`}
-                    >
-                      <span className="font-semibold text-slate-800">{item.name}</span>
-                      <span className="text-xs text-slate-500">{item.item_code || "Tanpa Kode"} • {item.unit}</span>
-                    </div>
-                  ))
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+      <Card className="print:hidden">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5 text-primary" />
+            Kartu Kendali Persediaan
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="md:col-span-2 relative" ref={dropdownRef}>
+              <Label className="mb-1.5 block">Cari Nama Barang</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder={selectedItemId ? atkItems.find(i => i.id === selectedItemId)?.name : "Ketik minimal 3 huruf..."}
+                  value={searchQuery}
+                  onFocus={() => setIsDropdownOpen(true)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setIsDropdownOpen(true); }}
+                  className="pl-9 pr-9"
+                />
+                {(searchQuery || selectedItemId) && (
+                  <button onClick={() => { setSelectedItemId(null); setSearchQuery(""); }}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-destructive">
+                    <X className="h-4 w-4" />
+                  </button>
                 )}
               </div>
+              {isDropdownOpen && (
+                <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-xl max-h-60 overflow-y-auto">
+                  {filteredItems.length === 0 ? (
+                    <div className="p-4 text-center text-muted-foreground italic text-sm">Barang tidak ditemukan</div>
+                  ) : filteredItems.map((item) => (
+                    <div key={item.id} onClick={() => { setSelectedItemId(item.id!); setSearchQuery(""); setIsDropdownOpen(false); }}
+                      className={`px-4 py-2.5 cursor-pointer hover:bg-muted flex flex-col ${selectedItemId === item.id ? "bg-muted" : ""}`}>
+                      <span className="font-semibold text-sm">{item.name}</span>
+                      <span className="text-xs text-muted-foreground">{item.item_code || "Tanpa Kode"} • {item.unit}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Dari Tanggal</Label>
+              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Sampai Tanggal</Label>
+              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex gap-3 flex-wrap">
+            <Button onClick={loadStockCard} disabled={!selectedItemId || loading}>
+              {loading
+                ? <><div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Memuat...</>
+                : <><FileSpreadsheet className="mr-2 h-4 w-4" />Tampilkan</>}
+            </Button>
+            <Button variant="outline" onClick={handlePrintAll} disabled={loading}>
+              <Printer className="mr-2 h-4 w-4" /> Cetak Semua
+            </Button>
+            {transactions.length > 0 && (
+              <Button variant="secondary" onClick={handlePrint}>
+                <Printer className="mr-2 h-4 w-4" /> Cetak / Print
+              </Button>
             )}
           </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1"> Dari Tanggal </label>
-            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1"> Sampai Tanggal </label>
-            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <button onClick={loadStockCard} disabled={!selectedItemId || loading} className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-all shadow-md shadow-blue-100 active:scale-95">
-            {loading ? <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" /> : <FileSpreadsheet size={20} />}
-            {loading ? "Memuat..." : "Tampilkan"}
-          </button>
-
-          <button 
-            onClick={handlePrintAll} 
-            disabled={loading} 
-            className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 disabled:opacity-50 transition-all shadow-md shadow-emerald-100 active:scale-95"
-          >
-            <Printer size={20} /> Cetak Semua
-          </button>
-          
-          {transactions.length > 0 && (
-            <button onClick={handlePrint} className="flex items-center gap-2 px-6 py-2.5 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900 transition-all shadow-md shadow-slate-200 active:scale-95">
-              <Printer size={20} /> Cetak / Print
-            </button>
-          )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {transactions.length > 0 && selectedItem && !isPrintingAll && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden print:border-none print:rounded-none shadow-sm card-container">
@@ -750,10 +731,12 @@ export default function StockCard() {
       )}
 
       {transactions.length === 0 && !loading && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
-          <FileSpreadsheet size={48} className="mx-auto mb-3 text-slate-300" />
-          <p className="text-slate-500"> Pilih barang dan klik "Tampilkan" untuk melihat kartu kendali </p>
-        </div>
+        <Card className="print:hidden">
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <FileSpreadsheet className="mb-3 h-12 w-12 text-muted-foreground/40" />
+            <p className="text-muted-foreground">Pilih barang dan klik "Tampilkan" untuk melihat kartu kendali</p>
+          </CardContent>
+        </Card>
       )}
 
       <style>{`

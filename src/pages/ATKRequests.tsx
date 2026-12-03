@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -139,192 +143,118 @@ Mohon segera ditindaklanjuti. Terima kasih.`;
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "pending":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-xs font-semibold">
-            <Clock size={12} />
-            Menunggu Pemeriksaan
-          </span>
-        );
-      case "revision":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-semibold">
-            <Edit size={12} />
-            Perlu Revisi
-          </span>
-        );
-      case "verified":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
-            <ClipboardCheck size={12} />
-            Menunggu Kasubbag
-          </span>
-        );
-      case "approved":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
-            <CheckCircle size={12} />
-            Disetujui
-          </span>
-        );
-      case "rejected":
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">
-            <XCircle size={12} />
-            Ditolak
-          </span>
-        );
-      default:
-        return (
-          <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold">
-            {status}
-          </span>
-        );
-    }
+    const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
+      pending:  { label: "Menunggu Pemeriksaan", variant: "outline",     icon: Clock          },
+      revision: { label: "Perlu Revisi",          variant: "outline",     icon: Edit           },
+      verified: { label: "Menunggu Kasubbag",     variant: "secondary",   icon: ClipboardCheck },
+      approved: { label: "Disetujui",              variant: "default",     icon: CheckCircle    },
+      rejected: { label: "Ditolak",               variant: "destructive", icon: XCircle        },
+    };
+    const cfg = map[status];
+    if (!cfg) return <Badge variant="outline">{status}</Badge>;
+    const Icon = cfg.icon;
+    return <Badge variant={cfg.variant} className="gap-1"><Icon className="h-3 w-3" />{cfg.label}</Badge>;
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">
-          {user?.role?.includes("admin")
-            ? "Semua Permohonan Pengadaan ATK"
-            : "Permohonan Pengadaan ATK Saya"}
-        </h1>
-        <button 
-          onClick={() => navigate("/app/atk-requests/new")}
-          className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700"
-        >
-          <Plus size={20} />
-          Buat Permohonan
-        </button>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            {user?.role?.includes("admin") ? "Semua Permohonan Pengadaan ATK" : "Permohonan Pengadaan ATK Saya"}
+          </h1>
+          <p className="text-sm text-muted-foreground">Daftar permohonan pengadaan barang ATK baru.</p>
+        </div>
+        <Button onClick={() => navigate("/app/atk-requests/new")}>
+          <Plus className="mr-2 h-4 w-4" /> Buat Permohonan
+        </Button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div className="flex gap-2 flex-wrap">
         {[
-          { key: "all", label: "Semua" },
-          { key: "pending", label: "Menunggu Pemeriksaan" },
-          { key: "revision", label: "Perlu Revisi" },
-          { key: "verified", label: "Menunggu Kasubbag" },
-          { key: "approved", label: "Disetujui" },
-          { key: "rejected", label: "Ditolak" },
-        ].map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setFilter(key as typeof filter)}
-            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              filter === key
-                ? "bg-blue-600 text-white"
-                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+          { key: "all",      label: "Semua"                },
+          { key: "pending",  label: "Menunggu Pemeriksaan" },
+          { key: "revision", label: "Perlu Revisi"         },
+          { key: "verified", label: "Menunggu Kasubbag"    },
+          { key: "approved", label: "Disetujui"            },
+          { key: "rejected", label: "Ditolak"              },
+        ].map(({ key, label }) => {
+          const count = key === "all" ? requests.length : requests.filter(r => r.status === key).length;
+          return (
+            <Button key={key} size="sm" variant={filter === key ? "default" : "outline"}
+              onClick={() => setFilter(key as typeof filter)} className="gap-2">
+              {label}
+              <Badge variant={filter === key ? "secondary" : "outline"} className="text-[10px] px-1.5 py-0 h-4">{count}</Badge>
+            </Button>
+          );
+        })}
       </div>
 
-      {/* Requests List */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        {filteredRequests.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            <FileText size={48} className="mx-auto mb-3 text-slate-300" />
-            <p>Tidak ada request {filter !== "all" ? filter : ""}</p>
-            <p className="text-sm">
-              Klik "Request ATK Baru" untuk membuat request
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                    No Request
-                  </th>
-                  {user?.role?.includes("admin") && (
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                      Pemohon
-                    </th>
-                  )}
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                    Tanggal
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
-                    Jumlah Item
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-600">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-600 w-16">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+      {/* Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Daftar Permohonan</CardTitle>
+          <CardDescription>{filteredRequests.length} permohonan ditampilkan</CardDescription>
+        </CardHeader>
+        <CardContent className="px-0 pb-0">
+          {filteredRequests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-3 rounded-full bg-muted p-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-medium">Tidak ada permohonan</p>
+              <p className="mt-1 text-xs text-muted-foreground">Klik "Buat Permohonan" untuk membuat permohonan baru.</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>No Request</TableHead>
+                  {user?.role?.includes("admin") && <TableHead>Pemohon</TableHead>}
+                  <TableHead>Tanggal</TableHead>
+                  <TableHead className="text-right">Item</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="w-[80px]" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredRequests.map((request) => (
-                  <tr
-                    key={request.id}
-                    onClick={() => navigate(`/app/atk-requests/${request.id}`)}
-                    className="hover:bg-blue-50 cursor-pointer transition-colors"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-800">
-                        {request.document_number}
-                      </div>
-                    </td>
-                    {user?.role?.includes("admin") && (
-                      <td className="px-4 py-3 text-sm text-slate-600">
-                        {request.requester_name}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {new Date(request.created_at).toLocaleDateString("id-ID")}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600 text-right">
-                      {request.items.length} item
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      {getStatusBadge(request.status)}
-                    </td>
-                    <td className="px-4 py-3">
+                  <TableRow key={request.id} className="cursor-pointer" onClick={() => navigate(`/app/atk-requests/${request.id}`)}>
+                    <TableCell className="font-medium">{request.document_number}</TableCell>
+                    {user?.role?.includes("admin") && <TableCell className="text-muted-foreground">{request.requester_name}</TableCell>}
+                    <TableCell className="text-muted-foreground text-sm">{new Date(request.created_at).toLocaleDateString("id-ID")}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{request.items.length} item</TableCell>
+                    <TableCell className="text-center">{getStatusBadge(request.status)}</TableCell>
+                    <TableCell>
                       <div className="flex items-center justify-center gap-1">
-                        <button 
-                          onClick={(e) => sendWhatsAppReminder(e, request)}
-                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg"
-                          title="Kirim Reminder WA"
-                        >
-                          <MessageCircle size={18} />
-                        </button>
-                        {/* Hanya bisa dihapus jika masih pending dan oleh user sendiri atau admin */}
+                        <Button size="icon" variant="ghost" className="text-green-600 hover:text-green-700" onClick={(e) => sendWhatsAppReminder(e, request)} title="Kirim Reminder WA">
+                          <MessageCircle className="h-4 w-4" />
+                        </Button>
                         {(request.status === "pending" && (request.requester_id === user?.id || user?.role?.includes("admin"))) && (
-                          <button 
-                            onClick={(e) => handleDelete(e, request)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                            title="Hapus Request"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+                          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(e, request)} title="Hapus">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

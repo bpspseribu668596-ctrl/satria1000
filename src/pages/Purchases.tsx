@@ -22,6 +22,9 @@ import {
   Layers,
   UploadCloud,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface PurchaseWithItems extends Purchase {
   items: PurchaseItem[];
@@ -489,191 +492,122 @@ export default function Purchases() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-slate-800">Menu Pembelian</h1>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={() => navigate("/app/purchases/new")}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md shadow-blue-200 transition-all active:scale-95 text-sm"
-          >
-            <Plus size={18} /> Tambah Pembelian
-          </button>
-
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={parsingExcel}
-            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 shadow-md shadow-emerald-200 transition-all active:scale-95 text-sm disabled:opacity-50"
-          >
-            {parsingExcel ? (
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-            ) : (
-              <FileSpreadsheet size={18} />
-            )}
-            {parsingExcel ? "Membaca Excel..." : "Import Excel SAKTI"}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
+      {/* Page heading */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Menu Pembelian</h1>
+          <p className="text-sm text-muted-foreground">Kelola data pembelian dan import nota dari SAKTI.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => navigate("/app/purchases/new")}>
+            <Plus className="mr-2 h-4 w-4" /> Tambah Pembelian
+          </Button>
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={parsingExcel}>
+            {parsingExcel
+              ? <><div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Membaca Excel...</>
+              : <><FileSpreadsheet className="mr-2 h-4 w-4" />Import Excel SAKTI</>}
+          </Button>
+          <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleFileSelect} className="hidden" />
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 text-white shadow-lg shadow-blue-100">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-white/20 rounded-xl">
-              <Package size={24} />
-            </div>
-            <div>
-              <div className="text-blue-100 text-sm">Total Nota</div>
-              <div className="text-2xl font-bold">{totalItems}</div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-5 text-white shadow-lg shadow-green-100">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-white/20 rounded-xl">
-              <DollarSign size={24} />
-            </div>
-            <div>
-              <div className="text-green-100 text-sm">Total Nilai</div>
-              <div className="text-2xl font-bold"> Rp {formatCurrency(totalValue)} </div>
-            </div>
-          </div>
-        </div>
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Nota</CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">{totalItems}</div>
+            <p className="mt-1 text-xs text-muted-foreground">Dokumen pembelian tercatat</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Nilai</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">Rp {formatCurrency(totalValue)}</div>
+            <p className="mt-1 text-xs text-muted-foreground">Akumulasi seluruh pembelian</p>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Purchase List */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">Data Pembelian ATK</h2>
-          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-            {purchases.length} Dokumen
-          </span>
-        </div>
-
-        {purchases.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <FileText size={48} className="mx-auto mb-3 text-slate-200" />
-            <p className="font-medium">Belum ada data pembelian</p>
-            <p className="text-sm">
-              Klik "Tambah Pembelian" atau "Import Excel SAKTI" untuk mulai input data
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">
-                    No Nota
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">
-                    Tanggal (Dok / Buku)
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">
-                    Vendor
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">
-                    Item
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">
-                    Total
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+      {/* Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Pembelian ATK</CardTitle>
+          <CardDescription>{purchases.length} dokumen tercatat</CardDescription>
+        </CardHeader>
+        <CardContent className="px-0 pb-0">
+          {purchases.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-3 rounded-full bg-muted p-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-medium">Belum ada data pembelian</p>
+              <p className="mt-1 text-xs text-muted-foreground mb-4">Klik "Tambah Pembelian" atau "Import Excel SAKTI" untuk mulai input data</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>No Nota</TableHead>
+                  <TableHead>Tanggal (Dok / Buku)</TableHead>
+                  <TableHead>Vendor</TableHead>
+                  <TableHead className="text-right">Item</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="w-[60px]" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {purchases.map((purchase) => (
-                  <tr
-                    key={purchase.id}
-                    onClick={() => navigate(`/app/purchases/${purchase.id}`)}
-                    className="hover:bg-blue-50 cursor-pointer transition-colors group"
-                  >
-                    <td className="px-4 py-4 font-bold text-slate-800 text-sm">
-                      {purchase.document_number}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-slate-600">
-                      <div className="font-medium text-slate-800">
-                        {new Date(
-                          purchase.document_date || purchase.purchase_date,
-                        ).toLocaleDateString("id-ID", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                  <TableRow key={purchase.id} className="cursor-pointer" onClick={() => navigate(`/app/purchases/${purchase.id}`)}>
+                    <TableCell className="font-medium">{purchase.document_number}</TableCell>
+                    <TableCell>
+                      <div className="text-sm font-medium">
+                        {new Date(purchase.document_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
                       </div>
-                      <div className="text-xs text-blue-600 flex items-center gap-1 mt-0.5">
-                        <span className="bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
-                          Buku:{" "}
-                          {new Date(
-                            purchase.book_date || purchase.purchase_date,
-                          ).toLocaleDateString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        Buku: {new Date(purchase.book_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
                       </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-slate-600">{purchase.vendor_name}</td>
-                    <td className="px-4 py-4 text-sm text-slate-600 text-right">
-                      {purchase.items.length} item
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="font-bold text-green-600">
-                        Rp {formatCurrency(purchase.total_amount)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-center">
-                      <button
-                        onClick={(e) => handleDelete(purchase.id!, e)}
-                        className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Hapus Pembelian"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{purchase.vendor_name}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{purchase.items.length} item</TableCell>
+                    <TableCell className="text-right font-bold text-green-700">Rp {formatCurrency(purchase.total_amount)}</TableCell>
+                    <TableCell>
+                      <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(purchase.id!, e)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200">
-                <tr>
-                  <td colSpan={4} className="px-4 py-4 text-slate-700 text-right">
-                    TOTAL KESELURUHAN:
-                  </td>
-                  <td className="px-4 py-4 text-blue-600 text-right text-lg">
-                    Rp {formatCurrency(totalValue)}
-                  </td>
-                  <td></td>
-                </tr>
+              </TableBody>
+              <tfoot>
+                <TableRow className="bg-muted/50 font-bold">
+                  <TableCell colSpan={4} className="text-right text-sm">Total Keseluruhan:</TableCell>
+                  <TableCell className="text-right text-primary">Rp {formatCurrency(totalValue)}</TableCell>
+                  <TableCell />
+                </TableRow>
               </tfoot>
-            </table>
-          </div>
-        )}
-      </div>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* ========================================================================= */}
-      {/* MODAL PRATINJAU IMPORT EXCEL SAKTI */}
-      {/* ========================================================================= */}
+      {/* Import Modal tetap sama */}
       {showPreviewModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95">

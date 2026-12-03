@@ -8,6 +8,10 @@ import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { UNIT_OPTIONS } from "../lib/units";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface RequestItem {
   itemId: number;
@@ -270,20 +274,23 @@ export default function NewRequest() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <h1 className="text-2xl font-bold text-slate-800">Buat Permintaan ATK</h1>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Buat Permintaan ATK</h1>
+        <p className="text-sm text-muted-foreground">Isi formulir di bawah untuk mengajukan permintaan barang ATK.</p>
+      </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-lg">
-        <div className="p-6 bg-slate-50 border-b border-slate-200 flex items-center gap-4">
+      <Card>
+        <CardHeader className="flex-row items-center gap-4 pb-4 border-b">
           {settings?.logo_url && <img src={settings.logo_url} className="h-12 w-12 object-contain" alt="Logo" />}
           <div>
-            <h2 className="font-bold text-slate-800 uppercase">Formulir Permintaan ATK</h2>
-            <p className="text-sm text-slate-500">{settings?.org_name || "BPS Kepulauan Seribu"}</p>
+            <CardTitle className="uppercase">Formulir Permintaan ATK</CardTitle>
+            <p className="text-sm text-muted-foreground">{settings?.org_name || "BPS Kepulauan Seribu"}</p>
           </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-8">
+        </CardHeader>
+        <CardContent className="pt-6">
+          <form onSubmit={handleSubmit} className="space-y-8">
           <div className="grid md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <label className="block text-sm font-bold text-slate-700">Detail Tanggal & Lokasi (SAKTI)</label>
@@ -407,7 +414,8 @@ export default function NewRequest() {
             {loading ? "Menyimpan..." : "Kirim Permintaan Sekarang"}
           </button>
         </form>
-      </div>
+      </CardContent>
+      </Card>
 
       {showItemModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">

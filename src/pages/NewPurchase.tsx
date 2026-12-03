@@ -17,6 +17,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type ItemRow = Omit<PurchaseItem, "id" | "purchase_id">;
 

@@ -4,11 +4,8 @@ import { db, type Request, type User, type Settings } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import {
-  ArrowLeft,
-  Printer,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, Printer, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function DeliveryDocument() {
   const { id } = useParams();
@@ -98,8 +95,8 @@ export default function DeliveryDocument() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-emerald-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
@@ -116,23 +113,15 @@ export default function DeliveryDocument() {
       <Dialog state={dialogState} onClose={closeDialog} />
 
       {/* Toolbar */}
-      <div className="print:hidden bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between sticky top-0 z-10 shadow-sm">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-slate-800 font-semibold"
-        >
-          <ArrowLeft size={20} />
+      <div className="print:hidden bg-white border-b border-border px-6 py-3 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+        <Button variant="ghost" onClick={() => navigate(-1)} className="gap-2">
+          <ArrowLeft size={18} />
           Kembali
-        </button>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-2 px-5 py-2.5 bg-slate-700 text-white rounded-xl font-bold hover:bg-slate-800 transition-all"
-          >
-            <Printer size={18} />
-            Cetak / Export PDF
-          </button>
-        </div>
+        </Button>
+        <Button variant="secondary" onClick={() => window.print()} className="gap-2">
+          <Printer size={16} />
+          Cetak / Export PDF
+        </Button>
       </div>
 
       {/* Kertas dokumen A4 — tata letak mengikuti formulir referensi */}

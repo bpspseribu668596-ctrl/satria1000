@@ -8,8 +8,6 @@ import {
   Users as UsersIcon,
   Package,
   LogOut,
-  Menu,
-  X,
   ShoppingCart,
   PlusCircle,
   ClipboardList,
@@ -19,185 +17,70 @@ import {
   ArrowUpRight,
   Inbox,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 
 // --- Tipe data nav ---
 type NavItem =
-  | {
-      type: "section";
-      label: string;
-      roles: string[];
-    }
+  | { type: "section"; label: string; roles: string[] }
   | {
       type: "link";
       to: string;
       icon: React.ElementType;
       label: string;
       roles: string[];
-      /** Path anak yang ikut menyalakan item ini sebagai aktif */
       childPaths?: string[];
     };
 
 const navItems: NavItem[] = [
-  // 1. BERANDA
-  {
-    type: "section",
-    label: "Beranda",
-    roles: ["user", "operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app",
-    icon: LayoutDashboard,
-    label: "Dashboard",
-    roles: ["user", "operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/monitoring-stok",
-    icon: BarChart2,
-    label: "Monitoring Stok",
-    roles: ["admin", "operator", "kasubbag"],
-  },
+  { type: "section", label: "Beranda", roles: ["user", "operator", "kasubbag", "admin"] },
+  { type: "link", to: "/app", icon: LayoutDashboard, label: "Dashboard", roles: ["user", "operator", "kasubbag", "admin"] },
+  { type: "link", to: "/app/monitoring-stok", icon: BarChart2, label: "Monitoring Stok", roles: ["admin", "operator", "kasubbag"] },
 
-  // 2. PERMINTAAN ATK HARIAN
-  {
-    type: "section",
-    label: "Permintaan",
-    roles: ["user", "operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/my-requests",
-    icon: Inbox,
-    label: "Permintaan ATK",
-    roles: ["user", "operator", "kasubbag", "admin"],
-    childPaths: ["/app/new-request"],
-  },
-  {
-    type: "link",
-    to: "/app/verification",
-    icon: ListChecks,
-    label: "Verifikasi Permintaan",
-    roles: ["operator", "kasubbag", "admin"],
-  },
+  { type: "section", label: "Permintaan", roles: ["user", "operator", "kasubbag", "admin"] },
+  { type: "link", to: "/app/my-requests", icon: Inbox, label: "Permintaan ATK", roles: ["user", "operator", "kasubbag", "admin"], childPaths: ["/app/new-request"] },
+  { type: "link", to: "/app/verification", icon: ListChecks, label: "Verifikasi Permintaan", roles: ["operator", "kasubbag", "admin"] },
 
-  // 3. PERMOHONAN PENGADAAN ATK
-  {
-    type: "section",
-    label: "Permohonan Pengadaan",
-    roles: ["user", "operator", "kasubbag", "admin"],
-  },
-  {
-    type: "link",
-    to: "/app/atk-requests",
-    icon: PlusCircle,
-    label: "Permohonan Pengadaan ATK",
-    roles: ["user", "operator", "kasubbag", "admin"],
-    childPaths: ["/app/atk-requests/new"],
-  },
-  {
-    type: "link",
-    to: "/app/approval",
-    icon: ShieldCheck,
-    label: "Verifikasi Pengadaan",
-    roles: ["operator", "kasubbag", "admin"],
-  },
+  { type: "section", label: "Permohonan Pengadaan", roles: ["user", "operator", "kasubbag", "admin"] },
+  { type: "link", to: "/app/atk-requests", icon: PlusCircle, label: "Permohonan Pengadaan ATK", roles: ["user", "operator", "kasubbag", "admin"], childPaths: ["/app/atk-requests/new"] },
+  { type: "link", to: "/app/approval", icon: ShieldCheck, label: "Verifikasi Pengadaan", roles: ["operator", "kasubbag", "admin"] },
 
-  // 4. PENGELOLAAN PERSEDIAAN
-  {
-    type: "section",
-    label: "Pengelolaan Persediaan",
-    roles: ["admin", "operator", "kasubbag"],
-  },
-  {
-    type: "link",
-    to: "/app/atk-items",
-    icon: Package,
-    label: "Master ATK",
-    roles: ["admin", "operator", "kasubbag"],
-  },
-  {
-    type: "link",
-    to: "/app/initial-balance",
-    icon: CircleDollarSign,
-    label: "Saldo Awal",
-    roles: ["admin", "operator"],
-  },
-  {
-    type: "link",
-    to: "/app/purchases",
-    icon: ShoppingCart,
-    label: "Pembelian",
-    roles: ["admin", "operator"],
-  },
-  {
-    type: "link",
-    to: "/app/transfer-masuk",
-    icon: ArrowDownLeft,
-    label: "Transfer Masuk",
-    roles: ["admin", "operator"],
-  },
-  {
-    type: "link",
-    to: "/app/transfer-keluar",
-    icon: ArrowUpRight,
-    label: "Transfer Keluar",
-    roles: ["admin", "operator"],
-  },
-  {
-    type: "link",
-    to: "/app/stock-opname",
-    icon: ClipboardCheck,
-    label: "Stok Opname",
-    roles: ["admin", "operator"],
-  },
+  { type: "section", label: "Pengelolaan Persediaan", roles: ["admin", "operator", "kasubbag"] },
+  { type: "link", to: "/app/atk-items", icon: Package, label: "Master ATK", roles: ["admin", "operator", "kasubbag"] },
+  { type: "link", to: "/app/initial-balance", icon: CircleDollarSign, label: "Saldo Awal", roles: ["admin", "operator"] },
+  { type: "link", to: "/app/purchases", icon: ShoppingCart, label: "Pembelian", roles: ["admin", "operator"] },
+  { type: "link", to: "/app/transfer-masuk", icon: ArrowDownLeft, label: "Transfer Masuk", roles: ["admin", "operator"] },
+  { type: "link", to: "/app/transfer-keluar", icon: ArrowUpRight, label: "Transfer Keluar", roles: ["admin", "operator"] },
+  { type: "link", to: "/app/stock-opname", icon: ClipboardCheck, label: "Stok Opname", roles: ["admin", "operator"] },
 
-  // 5. MONITORING & LAPORAN
-  {
-    type: "section",
-    label: "Monitoring & Laporan",
-    roles: ["admin", "operator", "kasubbag"],
-  },
-  {
-    type: "link",
-    to: "/app/stock-card",
-    icon: ClipboardList,
-    label: "Kartu Kendali",
-    roles: ["admin", "operator", "kasubbag"],
-  },
+  { type: "section", label: "Monitoring & Laporan", roles: ["admin", "operator", "kasubbag"] },
+  { type: "link", to: "/app/stock-card", icon: ClipboardList, label: "Kartu Kendali", roles: ["admin", "operator", "kasubbag"] },
 
-  // 6. ADMINISTRASI
-  {
-    type: "section",
-    label: "Administrasi",
-    roles: ["admin"],
-  },
-  {
-    type: "link",
-    to: "/app/users",
-    icon: UsersIcon,
-    label: "Kelola User",
-    roles: ["admin"],
-  },
+  { type: "section", label: "Administrasi", roles: ["admin"] },
+  { type: "link", to: "/app/users", icon: UsersIcon, label: "Kelola User", roles: ["admin"] },
 ];
 
-export default function Layout() {
+// Inner component — needs to be inside SidebarProvider to use useSidebar
+function AppSidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  // Close sidebar on route change
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSidebarOpen(false);
-  }, [location.pathname]);
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
+  const { setOpenMobile } = useSidebar();
 
   const roleDisplayName: Record<string, string> = {
     admin: "Administrator",
@@ -206,151 +89,134 @@ export default function Layout() {
     kasubbag: "Kasubbag",
   };
 
-  const getUserRolesDisplay = () => {
-    if (!user?.role) return "";
-    return (user.role as string[])
-      .map((r) => roleDisplayName[r] || r)
-      .join(", ");
+  const getUserRolesDisplay = () =>
+    (user?.role as string[] || []).map((r) => roleDisplayName[r] || r).join(", ");
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
   };
 
-  return (
-    <div className="min-h-screen bg-slate-100 flex overflow-x-hidden">
-      {/* Mobile menu button */}
-      <button
-        onClick={() => setSidebarOpen(!sidebarOpen)}
-        className="lg:hidden fixed top-4 right-4 z-50 p-2 bg-white rounded-lg shadow-lg text-slate-600 print:hidden"
-      >
-        {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
-      </button>
+  // Group navItems into sections
+  const sections: { label: string; items: Extract<NavItem, { type: "link" }>[] }[] = [];
+  let current: { label: string; items: Extract<NavItem, { type: "link" }>[] } | null = null;
 
-      {/* Sidebar */}
-      <aside
-        className={`fixed flex flex-col inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transform transition-transform duration-300 lg:translate-x-0 print:hidden ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
-      >
-        {/* Logo */}
-        <div className="flex items-center gap-3 p-4 border-b border-white/10 h-16">
-          <img
-            src="/si-ismed-logo.svg"
-            alt="Logo SI-ISMED"
-            className="h-10 w-10 object-contain"
-          />
-          <div className="flex-1">
-            <div className="font-bold text-sm">SI-ISMED</div>
-            <div className="text-[10px] text-slate-400">
+  for (const item of navItems) {
+    const currentRoles = (user?.role || []) as string[];
+    const hasAccess = (item.roles as string[]).some((r) => currentRoles.includes(r));
+    if (!hasAccess) continue;
+
+    if (item.type === "section") {
+      current = { label: item.label, items: [] };
+      sections.push(current);
+    } else if (item.type === "link" && current) {
+      current.items.push(item);
+    }
+  }
+
+  return (
+    <Sidebar collapsible="icon" className="print:hidden" style={{ "--sidebar": "#1e3a6e", "--sidebar-foreground": "#e8edf5", "--sidebar-accent": "#2d4f8a", "--sidebar-accent-foreground": "#e8edf5", "--sidebar-border": "rgba(255,255,255,0.1)", "--sidebar-primary": "#3b82f6", "--sidebar-primary-foreground": "#ffffff" } as React.CSSProperties}>
+      <SidebarHeader className="border-b border-sidebar-border">
+        <div className="flex items-center gap-2.5 px-1 py-1">
+          <img src="/si-ismed-logo.svg" alt="Logo SI-ISMED" className="h-8 w-8 shrink-0 object-contain" />
+          <div className="flex-1 overflow-hidden group-data-[collapsible=icon]:hidden">
+            <div className="font-bold text-sm leading-tight">SI-ISMED</div>
+            <div className="text-[10px] text-sidebar-foreground/50 leading-tight">
               Sistem Manajemen Penyediaan
             </div>
           </div>
         </div>
+      </SidebarHeader>
 
-        {/* Nav */}
-        <nav className="flex-1 p-3 overflow-y-auto scrollbar-hide">
-          {navItems.map((item, i) => {
-            const currentRoles = (user?.role || []) as string[];
-            const hasAccess = (item.roles as string[]).some((r) =>
-              currentRoles.includes(r),
-            );
-            if (!hasAccess) return null;
+      <SidebarContent className="sidebar-scroll">
+        {sections.map((section) => (
+          <SidebarGroup key={section.label}>
+            <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
+            <SidebarMenu>
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isChildActive = item.childPaths?.some((p) =>
+                  location.pathname.startsWith(p)
+                ) ?? false;
+                const isRequestDetail = /^\/app\/request\/\d+/.test(location.pathname);
+                const isRequestDetailActive = isRequestDetail && (
+                  item.to === "/app/my-requests" ||
+                  (item.to === "/app/verification" && (user?.role as string[]).some(r => ["admin", "operator"].includes(r)))
+                );
 
-            // Section label
-            if (item.type === "section") {
-              return (
-                <div
-                  key={i}
-                  className="px-3 pt-5 pb-1.5 text-[10px] font-bold tracking-widest uppercase text-slate-500 select-none"
-                >
-                  {item.label}
-                </div>
-              );
-            }
+                return (
+                  <SidebarMenuItem key={item.to}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isChildActive || isRequestDetailActive}
+                      tooltip={item.label}
+                    >
+                      <NavLink
+                        to={item.to}
+                        end={item.to === "/app"}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <Icon />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
 
-            // Nav link
-            const Icon = item.icon;
-            const isChildActive = item.childPaths?.some((p) =>
-              location.pathname.startsWith(p)
-            ) ?? false;
-
-            // /app/request/:id → nyalakan item induk berdasarkan role
-            const isRequestDetail = /^\/app\/request\/\d+/.test(location.pathname);
-            const isRequestDetailActive = isRequestDetail && (() => {
-              const roles = (user?.role || []) as string[];
-              if (item.to === "/app/my-requests")
-                return true; // semua role yang punya my-requests
-              if (item.to === "/app/verification")
-                return roles.some(r => ["admin","operator"].includes(r));
-              return false;
-            })();
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/app"}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => {
-                  const active = isActive || isChildActive || isRequestDetailActive;
-                  return `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    active
-                      ? "bg-blue-600/20 text-blue-400 font-semibold"
-                      : "text-slate-400 hover:bg-white/8 hover:text-slate-200"
-                  }`;
-                }}
-              >
-                {({ isActive }) => {
-                  const active = isActive || isChildActive || isRequestDetailActive;
-                  return (
-                    <>
-                      <Icon
-                        size={18}
-                        className={active ? "text-blue-400" : "text-slate-500"}
-                      />
-                      <span className="truncate">{item.label}</span>
-                      {active && (
-                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
-                      )}
-                    </>
-                  );
-                }}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* User */}
-        <div className="p-3 border-t border-white/10">
-          <div className="flex items-center gap-3 p-3 bg-white/5 rounded-xl mb-2">
-            <div className="w-10 h-10 shrink-0 bg-blue-600 rounded-xl flex items-center justify-center font-bold">
-              {user?.name.charAt(0)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm truncate">{user?.name}</div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {getUserRolesDisplay()}
-              </div>
+      <SidebarFooter className="border-t border-sidebar-border">
+        <div className="flex items-center gap-2.5 p-2 rounded-lg group-data-[collapsible=icon]:justify-center">
+          <div className="w-8 h-8 shrink-0 bg-white/20 text-white rounded-lg flex items-center justify-center font-bold text-sm">
+            {user?.name.charAt(0).toUpperCase()}
+          </div>
+          <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+            <div className="font-semibold text-sm truncate leading-tight">{user?.name}</div>
+            <div className="text-[10px] text-sidebar-foreground/50 truncate leading-tight">
+              {getUserRolesDisplay()}
             </div>
           </div>
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 rounded-xl hover:bg-red-500/20 transition-colors text-xs font-medium border border-red-500/20"
-          >
-            <LogOut size={16} />
-            Keluar
-          </button>
         </div>
-      </aside>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className="w-full justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 group-data-[collapsible=icon]:justify-center"
+        >
+          <LogOut size={15} />
+          <span className="group-data-[collapsible=icon]:hidden">Keluar</span>
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
 
-      {/* Mobile Overlay */}
-      {sidebarOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-slate-900/60 z-40 backdrop-blur-sm"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+export default function Layout() {
+  const location = useLocation();
 
-      {/* Main content */}
-      <main className="flex-1 lg:ml-64 min-h-screen relative z-0">
-        <div className="p-4 lg:p-8">
-          <Outlet />
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full">
+        <AppSidebar />
+
+        <div className="flex flex-1 flex-col min-w-0">
+          {/* Top bar — hanya tampil di mobile untuk trigger */}
+          <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background px-4 print:hidden lg:hidden">
+            <SidebarTrigger />
+            <Separator orientation="vertical" className="h-5" />
+            <span className="font-semibold text-sm truncate">
+              {location.pathname === "/app" ? "Dashboard" : "SI-ISMED"}
+            </span>
+          </header>
+
+          <main className="flex-1 p-4 lg:p-8">
+            <Outlet />
+          </main>
         </div>
-      </main>
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }

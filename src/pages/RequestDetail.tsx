@@ -7,6 +7,9 @@ import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { compressSignatureToDataUrl } from "../lib/signatureUtils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   ArrowLeft,
   CheckCircle,

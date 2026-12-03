@@ -6,6 +6,12 @@ import * as XLSX from "xlsx";
 import { UNIT_OPTIONS } from "../lib/units";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function SaldoAwal() {
   const { dialogState, closeDialog, alert, confirm } = useDialog();
@@ -165,188 +171,159 @@ export default function SaldoAwal() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">
-          Saldo Awal Persediaan
-        </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2">
-            <Calendar size={18} className="text-slate-400" />
-            <select 
-              value={year}
-              onChange={(e) => setYear(parseInt(e.target.value))}
-              className="font-semibold text-slate-700 focus:outline-none"
-            >
-              {[2024, 2025, 2026, 2027, 2028].map((y) => (
-                <option key={y} value={y}> Tahun {y} </option>
-              ))}
+
+      {/* Heading */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Saldo Awal Persediaan</h1>
+          <p className="text-sm text-muted-foreground">Input dan kelola saldo awal persediaan barang per tahun anggaran.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <select value={year} onChange={(e) => setYear(parseInt(e.target.value))}
+              className="bg-transparent text-sm font-semibold focus:outline-none">
+              {[2024, 2025, 2026, 2027, 2028].map((y) => <option key={y} value={y}>Tahun {y}</option>)}
             </select>
           </div>
-          
-          <div className="flex gap-2">
-            <button 
-              onClick={downloadTemplate}
-              title="Download data Saldo Awal tahun ini dalam format Excel"
-              className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors"
-            >
-              <Download size={18} />
-              Download Data
-            </button>
-          </div>
-
-          <button 
-            onClick={handleImportFromMaster}
-            disabled={saving}
-            className="px-4 py-2.5 bg-slate-800 text-white rounded-xl font-semibold hover:bg-slate-900 disabled:opacity-50"
-          >
+          <Button variant="outline" onClick={downloadTemplate}>
+            <Download className="mr-2 h-4 w-4" /> Download Data
+          </Button>
+          <Button variant="outline" onClick={handleImportFromMaster} disabled={saving}>
             Import dari Master
-          </button>
-          
-          <button 
-            onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700"
-          >
-            <Plus size={20} />
-            Tambah Item
-          </button>
+          </Button>
+          <Button onClick={() => setShowAddForm(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Tambah Item
+          </Button>
         </div>
       </div>
 
-      <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 text-white mb-6 shadow-lg shadow-blue-200">
-        <div className="text-blue-100 text-sm"> Total Nilai Saldo Awal {year} </div>
-        <div className="text-3xl font-bold"> Rp {formatCurrency(totalValue)} </div>
-        <div className="text-blue-200 text-sm mt-1"> {balances.length} item terdaftar </div>
+      {/* Stat */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total Nilai Saldo Awal {year}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">Rp {formatCurrency(totalValue)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Jumlah Item Terdaftar</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">{balances.length} item</div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 w-12">No</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Nama Barang</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 w-24">Satuan</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-28">Jumlah</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-36">Harga Satuan</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-40">Total Nilai</th>
-                <th className="px-4 py-3 text-center text-xs font-semibold text-slate-600 w-20">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      {/* Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Saldo Awal {year}</CardTitle>
+        </CardHeader>
+        <CardContent className="px-0 pb-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">No</TableHead>
+                <TableHead>Nama Barang</TableHead>
+                <TableHead className="w-20">Satuan</TableHead>
+                <TableHead className="text-right w-28">Jumlah</TableHead>
+                <TableHead className="text-right w-36">Harga Satuan</TableHead>
+                <TableHead className="text-right w-40">Total Nilai</TableHead>
+                <TableHead className="w-16" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {balances.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-slate-500">
-                    <FileSpreadsheet size={48} className="mx-auto mb-3 text-slate-300" />
-                    Belum ada data saldo awal untuk tahun {year}
-                  </td>
-                </tr>
-              ) : (
-                balances.map((balance, index) => (
-                  <tr key={balance.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3 text-sm text-slate-600 text-center">{index + 1}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-800">{balance.item_name}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{balance.unit}</td>
-                    <td className="px-4 py-3">
-                      <input 
-                        type="number"
-                        min={0}
-                        value={balance.quantity}
-                        onChange={(e) => handleUpdateBalance(balance.id!, "quantity", parseInt(e.target.value) || 0)}
-                        className="w-full px-3 py-1.5 text-right border border-slate-200 rounded-lg focus:border-blue-500 focus:outline-none"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input 
-                        type="number"
-                        min={0}
-                        value={balance.unit_price}
-                        onChange={(e) => handleUpdateBalance(balance.id!, "unit_price", parseInt(e.target.value) || 0)}
-                        className="w-full px-3 py-1.5 text-right border border-slate-200 rounded-lg focus:border-blue-500 focus:outline-none"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right font-bold text-slate-800">
-                      Rp {formatCurrency(balance.quantity * balance.unit_price)}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <button 
-                        onClick={() => handleDelete(balance.id!)}
-                        className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                        title="Hapus"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                <TableRow>
+                  <TableCell colSpan={7} className="py-16 text-center">
+                    <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+                    <p className="text-sm text-muted-foreground">Belum ada data saldo awal untuk tahun {year}</p>
+                  </TableCell>
+                </TableRow>
+              ) : balances.map((balance, index) => (
+                <TableRow key={balance.id}>
+                  <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
+                  <TableCell className="font-medium">{balance.item_name}</TableCell>
+                  <TableCell className="text-muted-foreground">{balance.unit}</TableCell>
+                  <TableCell className="text-right">
+                    <Input type="number" min={0} value={balance.quantity}
+                      onChange={(e) => handleUpdateBalance(balance.id!, "quantity", parseInt(e.target.value) || 0)}
+                      className="w-full text-right h-8" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Input type="number" min={0} value={balance.unit_price}
+                      onChange={(e) => handleUpdateBalance(balance.id!, "unit_price", parseInt(e.target.value) || 0)}
+                      className="w-full text-right h-8" />
+                  </TableCell>
+                  <TableCell className="text-right font-bold">Rp {formatCurrency(balance.quantity * balance.unit_price)}</TableCell>
+                  <TableCell>
+                    <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(balance.id!)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
+      {/* Modal Tambah */}
       {showAddForm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-slate-800 mb-4"> Tambah Saldo Awal </h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1"> Nama Barang <span className="text-red-500">*</span> </label>
-                <select 
-                  value={newItem.item_name}
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader><CardTitle>Tambah Saldo Awal</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>Nama Barang <span className="text-destructive">*</span></Label>
+                <select value={newItem.item_name}
                   onChange={(e) => {
                     const selected = atkItems.find(i => i.name === e.target.value);
                     setNewItem({ ...newItem, item_name: e.target.value, unit: selected?.unit || "" });
                   }}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
-                >
+                  className="w-full px-3 py-2 rounded-md border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                   <option value="">-- Pilih Barang --</option>
-                  {atkItems.map((item) => (
-                    <option key={item.id} value={item.name}>{item.name}</option>
-                  ))}
+                  {atkItems.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1"> Satuan </label>
-                  <select
-                    value={newItem.unit}
-                    onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
-                  >
-                    <option value="">-- Pilih Satuan --</option>
-                    {UNIT_OPTIONS.map((u) => (
-                      <option key={u} value={u}>{u}</option>
-                    ))}
+                <div className="space-y-1.5">
+                  <Label>Satuan</Label>
+                  <select value={newItem.unit} onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
+                    className="w-full px-3 py-2 rounded-md border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                    <option value="">-- Pilih --</option>
+                    {UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1"> Jumlah </label>
-                  <input type="number" min={0} value={newItem.quantity} onChange={(e) => setNewItem({ ...newItem, quantity: parseInt(e.target.value) || 0 })}
-                    className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" />
+                <div className="space-y-1.5">
+                  <Label>Jumlah</Label>
+                  <Input type="number" min={0} value={newItem.quantity} onChange={(e) => setNewItem({ ...newItem, quantity: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1"> Harga Satuan </label>
-                <input type="number" min={0} value={newItem.unit_price} onChange={(e) => setNewItem({ ...newItem, unit_price: parseInt(e.target.value) || 0 })}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" placeholder="0" />
+              <div className="space-y-1.5">
+                <Label>Harga Satuan</Label>
+                <Input type="number" min={0} value={newItem.unit_price} onChange={(e) => setNewItem({ ...newItem, unit_price: parseInt(e.target.value) || 0 })} placeholder="0" />
               </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowAddForm(false)} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600 hover:bg-slate-50"> Batal </button>
-              <button onClick={handleAddItem} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">
-                <Save size={18} /> Simpan
-              </button>
-            </div>
-          </div>
+              <Separator />
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setShowAddForm(false)}>Batal</Button>
+                <Button className="flex-1 gap-2" onClick={handleAddItem}><Save className="h-4 w-4" />Simpan</Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

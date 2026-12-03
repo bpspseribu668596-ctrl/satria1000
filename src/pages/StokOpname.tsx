@@ -6,6 +6,10 @@ import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { Save, Calendar, ClipboardCheck, History, Printer, FileSpreadsheet, X } from "lucide-react";
 import * as XLSX from "xlsx";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface StockItem {
   item_code?: string;
@@ -407,8 +411,8 @@ export default function StokOpnamePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
@@ -419,272 +423,164 @@ export default function StokOpnamePage() {
   ).length;
 
   return (
-    <div>
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <div className="print:hidden">
-        <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Stok Opname</h1>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2">
-            <Calendar size={18} className="text-slate-400" />
-            <select 
-              value={month}
-              onChange={(e) => setMonth(parseInt(e.target.value))}
-              className="font-semibold text-slate-700 focus:outline-none"
-            >
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {getMonthName(i + 1)}
-                </option>
-              ))}
-            </select>
-            <select 
-              value={year}
-              onChange={(e) => setYear(parseInt(e.target.value))}
-              className="font-semibold text-slate-700 focus:outline-none"
-            >
-              {[2024, 2025, 2026, 2027, 2028].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+      <div className="print:hidden space-y-6">
+        {/* Heading */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight">Stok Opname</h1>
+            <p className="text-sm text-muted-foreground">Catat stok aktual dan bandingkan dengan stok sistem.</p>
           </div>
-          <button 
-            onClick={() => setShowHistory(!showHistory)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200"
-          >
-            <History size={18} />
-            Histori
-          </button>
-          <button 
-            onClick={() => setShowExportModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 shadow-sm transition-colors"
-          >
-            <Printer size={18} />
-            Bahan Opname (SAKTI)
-          </button>
-          <button 
-            onClick={handleSaveOpname}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50"
-          >
-            <Save size={20} />
-            {saving ? "Menyimpan..." : "Simpan Opname"}
-          </button>
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 text-white">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-white/20 rounded-xl">
-              <ClipboardCheck size={24} />
-            </div>
-            <div>
-              <div className="text-blue-100 text-sm">Periode Opname</div>
-              <div className="text-xl font-bold">
-                {getMonthName(month)} {year}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-5 text-white">
-          <div className="text-green-100 text-sm">Total Item</div>
-          <div className="text-2xl font-bold">{stockItems.length}</div>
-        </div>
-        <div
-          className={`bg-gradient-to-br ${totalDifference === 0 ? "from-slate-500 to-slate-600" : totalDifference > 0 ? "from-green-500 to-green-600" : "from-red-500 to-red-600"} rounded-2xl p-5 text-white`}
-        >
-          <div className="text-white/80 text-sm">Item dengan Selisih</div>
-          <div className="text-2xl font-bold">{itemsWithDifference}</div>
-        </div>
-      </div>
-
-      {/* Opname Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-        <div className="p-4 border-b border-slate-200 bg-slate-50">
-          <h2 className="text-lg font-semibold text-slate-800">
-            Data Stok Opname - {getMonthName(month)} {year}
-          </h2>
-          {existingOpname.length > 0 && (
-            <p className="text-sm text-green-600 mt-1">
-              ✓ Opname sudah dilakukan untuk periode ini
-            </p>
-          )}
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 w-12">
-                  No
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                  Nama Barang
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 w-20">
-                  Satuan
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-28">
-                  Stok Sistem
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-32">
-                  Stok Aktual
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 w-24">
-                  Selisih
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 w-48">
-                  Catatan
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {stockItems.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center text-slate-500"
-                  >
-                    Tidak ada data stok
-                  </td>
-                </tr>
-              ) : (
-                stockItems.map((item, index) => (
-                  <tr key={index} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 text-sm text-slate-600 text-center">
-                      {index + 1}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-800">
-                        {item.item_name}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {item.unit}
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm text-slate-600">
-                      {Number(item.system_quantity || 0).toLocaleString("id-ID")}
-                    </td>
-                    <td className="px-4 py-3">
-                      <input 
-                        type="number"
-                        min={0}
-                        value={item.actual_quantity}
-                        onChange={(e) =>
-                          updateActualQuantity(
-                            index,
-                            parseInt(e.target.value) || 0,
-                          )
-                        }
-                        className="w-full px-3 py-1.5 text-right border border-slate-200 rounded-lg focus:border-blue-500 focus:outline-none"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span
-                        className={`font-semibold ${
-                          item.difference > 0
-                            ? "text-green-600"
-                            : item.difference < 0
-                              ? "text-red-600"
-                              : "text-slate-400"
-                        }`}
-                      >
-                        {item.difference > 0 && "+"}
-                        {item.difference}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <input 
-                        type="text"
-                        value={item.notes}
-                        onChange={(e) => updateNotes(index, e.target.value)}
-                        className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:border-blue-500 focus:outline-none"
-                        placeholder="Catatan..."
-                      />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* History Section */}
-      {showHistory && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="p-4 border-b border-slate-200 bg-slate-50">
-            <h2 className="text-lg font-semibold text-slate-800">
-              Histori Stok Opname
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                    Periode
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                    Nama Barang
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
-                    Stok Sistem
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
-                    Stok Aktual
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
-                    Selisih
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
-                    Catatan
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {opnameHistory.slice(0, 50).map((opname) => (
-                  <tr key={opname.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {getMonthName(opname.month)} {opname.year}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-800">
-                      {opname.item_name}
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm text-slate-600">
-                      {opname.system_quantity}
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm text-slate-600">
-                      {opname.actual_quantity}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span
-                        className={`font-semibold ${
-                          opname.difference > 0
-                            ? "text-green-600"
-                            : opname.difference < 0
-                              ? "text-red-600"
-                              : "text-slate-400"
-                        }`}
-                      >
-                        {opname.difference > 0 && "+"}
-                        {opname.difference}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-500">
-                      {opname.notes || "-"}
-                    </td>
-                  </tr>
+          <div className="flex flex-wrap gap-2">
+            <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <select value={month} onChange={(e) => setMonth(parseInt(e.target.value))}
+                className="bg-transparent text-sm font-semibold focus:outline-none">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>{getMonthName(i + 1)}</option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+              <select value={year} onChange={(e) => setYear(parseInt(e.target.value))}
+                className="bg-transparent text-sm font-semibold focus:outline-none">
+                {[2024, 2025, 2026, 2027, 2028].map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+            <Button variant="outline" onClick={() => setShowHistory(!showHistory)}>
+              <History className="mr-2 h-4 w-4" /> Histori
+            </Button>
+            <Button variant="outline" onClick={() => setShowExportModal(true)}>
+              <Printer className="mr-2 h-4 w-4" /> Bahan Opname (SAKTI)
+            </Button>
+            <Button onClick={handleSaveOpname} disabled={saving}>
+              <Save className="mr-2 h-4 w-4" />
+              {saving ? "Menyimpan..." : "Simpan Opname"}
+            </Button>
           </div>
         </div>
-      )}
+
+        {/* Summary Cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Periode Opname</CardTitle>
+              <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{getMonthName(month)} {year}</div>
+              {existingOpname.length > 0 && (
+                <p className="text-xs text-green-600 mt-1">✓ Sudah dilakukan</p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Total Item</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tabular-nums">{stockItems.length}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Item dengan Selisih</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold tabular-nums ${itemsWithDifference > 0 ? "text-destructive" : ""}`}>
+                {itemsWithDifference}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Opname Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Data Stok Opname — {getMonthName(month)} {year}</CardTitle>
+          </CardHeader>
+          <CardContent className="px-0 pb-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">No</TableHead>
+                  <TableHead>Nama Barang</TableHead>
+                  <TableHead className="w-20">Satuan</TableHead>
+                  <TableHead className="text-right w-28">Stok Sistem</TableHead>
+                  <TableHead className="text-right w-32">Stok Aktual</TableHead>
+                  <TableHead className="text-right w-24">Selisih</TableHead>
+                  <TableHead className="w-48">Catatan</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {stockItems.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-16 text-center text-muted-foreground">Tidak ada data stok</TableCell>
+                  </TableRow>
+                ) : stockItems.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="font-medium">{item.item_name}</TableCell>
+                    <TableCell className="text-muted-foreground">{item.unit}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {Number(item.system_quantity || 0).toLocaleString("id-ID")}
+                    </TableCell>
+                    <TableCell>
+                      <Input type="number" min={0} value={item.actual_quantity}
+                        onChange={(e) => updateActualQuantity(index, parseInt(e.target.value) || 0)}
+                        className="w-full text-right h-8" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className={`font-semibold ${item.difference > 0 ? "text-green-600" : item.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                        {item.difference > 0 && "+"}{item.difference}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Input type="text" value={item.notes} onChange={(e) => updateNotes(index, e.target.value)}
+                        className="w-full h-8 text-sm" placeholder="Catatan..." />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* History Section */}
+        {showHistory && (
+          <Card>
+            <CardHeader><CardTitle>Histori Stok Opname</CardTitle></CardHeader>
+            <CardContent className="px-0 pb-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Periode</TableHead>
+                    <TableHead>Nama Barang</TableHead>
+                    <TableHead className="text-right">Stok Sistem</TableHead>
+                    <TableHead className="text-right">Stok Aktual</TableHead>
+                    <TableHead className="text-right">Selisih</TableHead>
+                    <TableHead>Catatan</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {opnameHistory.slice(0, 50).map((opname) => (
+                    <TableRow key={opname.id}>
+                      <TableCell className="text-muted-foreground">{getMonthName(opname.month)} {opname.year}</TableCell>
+                      <TableCell className="font-medium">{opname.item_name}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{opname.system_quantity}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{opname.actual_quantity}</TableCell>
+                      <TableCell className="text-right">
+                        <span className={`font-semibold ${opname.difference > 0 ? "text-green-600" : opname.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                          {opname.difference > 0 && "+"}{opname.difference}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{opname.notes || "-"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* MODAL CETAK / EKSPOR BAHAN OPNAME (SAKTI) */}

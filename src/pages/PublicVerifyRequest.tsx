@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { db, type Request, type Settings, type User } from "../lib/db";
 import { CheckCircle2, ShieldCheck, FileText, ArrowRight, ExternalLink } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
+import { Badge } from "@/components/ui/badge";
 
 export default function PublicVerifyRequest() {
   const { id } = useParams<{ id: string }>();
