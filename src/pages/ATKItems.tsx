@@ -1,19 +1,19 @@
 import { useEffect, useState, useRef } from "react";
 import { db, type ATKItem } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
-import {
-  Plus,
-  Trash2,
-  Upload,
-  Download,
-  FileSpreadsheet,
-  Pencil,
-  Search,
-} from "lucide-react";
+import { Plus, Trash2, Upload, Download, FileSpreadsheet, Pencil, Search } from "lucide-react";
 import * as XLSX from "xlsx";
 import { UNIT_OPTIONS } from "../lib/units";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
 
 export default function ATKItems() {
   const { user } = useAuth();
@@ -118,126 +118,160 @@ export default function ATKItems() {
     }
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
-    <div>
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <Dialog state={dialogState} onClose={closeDialog} />
 
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Master Data ATK</h1>
+      {/* Page heading */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Master Data ATK</h1>
+          <p className="text-sm text-muted-foreground">Katalog seluruh barang ATK yang dikelola.</p>
+        </div>
         {isAdmin && (
-          <div className="flex gap-3">
-            <button onClick={downloadTemplate} className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors">
-              <Download size={18} /> Template Excel
-            </button>
-            <label className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 transition-colors cursor-pointer">
-              <Upload size={18} />
-              {importing ? "Importing..." : "Import Excel"}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={downloadTemplate}>
+              <Download className="mr-2 h-4 w-4" /> Template Excel
+            </Button>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={importing}>
+              <Upload className="mr-2 h-4 w-4" />
+              {importing ? "Mengimpor..." : "Import Excel"}
               <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleExcelImport} className="hidden" disabled={importing} />
-            </label>
-            <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">
-              <Plus size={20} /> Tambah Item
-            </button>
+            </Button>
+            <Button onClick={() => setShowModal(true)}>
+              <Plus className="mr-2 h-4 w-4" /> Tambah Item
+            </Button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-2xl font-bold text-slate-800">{items.length}</div>
-          <div className="text-sm text-slate-500">Total Item</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-2xl font-bold text-slate-800">{new Set(items.map((i) => i.unit)).size}</div>
-          <div className="text-sm text-slate-500">Jenis Satuan</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <div className="text-2xl font-bold text-slate-800">{items.filter((i) => i.item_code).length}</div>
-          <div className="text-sm text-slate-500">Dengan Kode</div>
-        </div>
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { label: "Total Item",     value: items.length },
+          { label: "Jenis Satuan",   value: new Set(items.map((i) => i.unit)).size },
+          { label: "Dengan Kode",    value: items.filter((i) => i.item_code).length },
+        ].map(({ label, value }) => (
+          <Card key={label}>
+            <CardHeader className="pb-2">
+              <CardDescription>{label}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tabular-nums">{value}</div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-4">
-        <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Cari berdasarkan kode barang, nama barang, atau satuan..."
-            className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" />
-        </div>
-        {searchTerm && <div className="mt-2 text-sm text-slate-500">Menampilkan {filteredItems.length} dari {items.length} item</div>}
-      </div>
+      {/* Search */}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari kode barang, nama barang, atau satuan..."
+              className="pl-9"
+            />
+          </div>
+          {searchTerm && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Menampilkan {filteredItems.length} dari {items.length} item
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-slate-50">
-            <tr>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Kode Barang</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Nama Barang</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Satuan</th>
-              {isAdmin && <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Aksi</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filteredItems.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-5 py-12 text-center text-slate-500">
-                  <FileSpreadsheet size={48} className="mx-auto mb-3 text-slate-300" />
-                  <p>{searchTerm ? "Tidak ada item yang cocok" : "Belum ada data item"}</p>
-                  {!searchTerm && <p className="text-sm">Klik "Import Excel" atau "Tambah Item"</p>}
-                </td>
-              </tr>
-            ) : filteredItems.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-50">
-                <td className="px-5 py-4 text-slate-600 font-mono text-sm">{item.item_code || "-"}</td>
-                <td className="px-5 py-4 font-semibold text-slate-800">{item.name}</td>
-                <td className="px-5 py-4 text-slate-600">{item.unit}</td>
-                {isAdmin && (
-                  <td className="px-5 py-4">
-                    <div className="flex gap-1">
-                      <button onClick={() => handleEdit(item)} className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg" title="Edit"><Pencil size={18} /></button>
-                      <button onClick={() => handleDelete(item.id!)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg" title="Hapus"><Trash2 size={18} /></button>
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Daftar Item ATK</CardTitle>
+        </CardHeader>
+        <CardContent className="px-0 pb-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kode Barang</TableHead>
+                <TableHead>Nama Barang</TableHead>
+                <TableHead>Satuan</TableHead>
+                {isAdmin && <TableHead className="w-[80px]">Aksi</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredItems.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-16 text-center">
+                    <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+                    <p className="text-sm text-muted-foreground">
+                      {searchTerm ? "Tidak ada item yang cocok" : "Belum ada data item"}
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ) : filteredItems.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="font-mono text-sm text-muted-foreground">{item.item_code || "-"}</TableCell>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.unit}</TableCell>
+                  {isAdmin && (
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => handleEdit(item)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(item.id!)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
+      {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6">
-            <h2 className="text-xl font-bold mb-4">{editItem ? "Edit Item ATK" : "Tambah Item ATK"}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Kode Barang</label>
-                <input type="text" value={form.item_code} onChange={(e) => setForm({ ...form, item_code: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-mono" placeholder="1.01.03.02.001.000321" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Nama Barang <span className="text-red-500">*</span></label>
-                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none" required />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Satuan</label>
-                <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
-                  {UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
-              </div>
-              <div className="flex gap-3 pt-4">
-                <button type="button" onClick={closeModal} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-                <button type="submit" className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">{editItem ? "Update" : "Simpan"}</button>
-              </div>
-            </form>
-          </div>
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>{editItem ? "Edit Item ATK" : "Tambah Item ATK"}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="item_code">Kode Barang</Label>
+                  <Input id="item_code" value={form.item_code} onChange={(e) => setForm({ ...form, item_code: e.target.value })} className="font-mono" placeholder="1.01.03.02.001.000321" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="item_name">Nama Barang <span className="text-destructive">*</span></Label>
+                  <Input id="item_name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="unit">Satuan</Label>
+                  <select id="unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                    className="w-full px-3 py-2 rounded-md border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                    {UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
+                  </select>
+                </div>
+                <Separator />
+                <div className="flex gap-3">
+                  <Button type="button" variant="outline" className="flex-1" onClick={closeModal}>Batal</Button>
+                  <Button type="submit" className="flex-1">{editItem ? "Update" : "Simpan"}</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

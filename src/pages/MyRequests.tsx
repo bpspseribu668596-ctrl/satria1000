@@ -3,7 +3,29 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { db, type Request } from "../lib/db";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+
+type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+
+const statusConfig: Record<string, { label: string; variant: StatusVariant }> = {
+  pending_verification: { label: "Menunggu Verifikasi", variant: "outline"      },
+  verified:             { label: "Terverifikasi",        variant: "secondary"    },
+  approved:             { label: "Disetujui",            variant: "default"      },
+  rejected:             { label: "Ditolak",              variant: "destructive"  },
+  revision_requested:   { label: "Perlu Revisi",         variant: "outline"      },
+  diserahkan:           { label: "Diserahkan",           variant: "secondary"    },
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "-";
+  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+}
 
 export default function MyRequests() {
   const { user } = useAuth();
@@ -12,14 +34,8 @@ export default function MyRequests() {
 
   const loadData = async () => {
     try {
-      const all = await db.requests
-        .where("requester_id")
-        .equals(user!.id)
-        .toArray();
-
-      // Urutkan terbaru di atas berdasarkan created_at
-      all.sort((a: { created_at: string | number | Date; }, b: { created_at: string | number | Date; }) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-
+      const all = await db.requests.where("requester_id").equals(user!.id).toArray();
+      all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setRequests(all || []);
     } catch (err) {
       console.error("Gagal memuat permintaan saya:", err);
@@ -28,91 +44,91 @@ export default function MyRequests() {
     }
   };
 
-  useEffect(() => {
-    if (user) loadData();
-  }, [user]);
-
-  const statusBadge = (status: string) => {
-    const styles: Record<string, string> = {
-      pending_verification: "bg-yellow-100 text-yellow-700",
-      verified: "bg-blue-100 text-blue-700",
-      approved: "bg-green-100 text-green-700",
-      rejected: "bg-red-100 text-red-700",
-      revision_requested: "bg-orange-100 text-orange-700",
-    };
-    const labels: Record<string, string> = {
-      pending_verification: "Menunggu Verifikasi",
-      verified: "Terverifikasi",
-      approved: "Disetujui",
-      rejected: "Ditolak",
-      revision_requested: "Perlu Revisi",
-    };
-    return (
-      <span
-        className={`px-3 py-1 rounded-full text-xs font-semibold ${styles[status] || "bg-gray-100"}`}
-      >
-        {labels[status] || status}
-      </span>
-    );
-  };
+  useEffect(() => { if (user) loadData(); }, [user]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Permintaan ATK Saya</h1>
-        <Link
-          to="/app/new-request"
-          className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
-        >
-          <Plus size={20} />
-          Buat Baru
-        </Link>
+    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+      {/* Page heading */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Permintaan ATK Saya</h1>
+          <p className="text-sm text-muted-foreground">
+            Daftar seluruh permintaan ATK yang telah Anda buat.
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/app/new-request">
+            <Plus className="mr-2 h-4 w-4" />
+            Buat Permintaan
+          </Link>
+        </Button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200">
-        {requests.length === 0 ? (
-          <div className="py-16 text-center">
-            <FileText size={48} className="mx-auto text-slate-300 mb-4" />
-            <p className="text-slate-500 mb-4">Belum ada permintaan</p>
-            <Link
-              to="/app/new-request"
-              className="text-blue-600 font-semibold hover:underline"
-            >
-              Buat permintaan pertama →
-            </Link>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {requests.map((req) => (
-              <Link
-                key={req.id}
-                to={`/app/request/${req.id}`}
-                className="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
-              >
-                <div>
-                  <div className="font-semibold text-slate-800">
-                    {req.document_number}
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    {req.items?.length || 0} item •{" "}
-                    <span className="text-purple-700 font-medium">Buku: {new Date(req.book_date || req.submission_date).toLocaleDateString("id-ID")}</span> •{" "}
-                    <span>Dok: {new Date(req.document_date || req.submission_date).toLocaleDateString("id-ID")}</span>
-                  </div>
+      {/* List */}
+      <Card className="flex flex-col">
+        <CardHeader>
+          <CardTitle>Riwayat Permintaan</CardTitle>
+          <CardDescription>Klik baris untuk melihat detail permintaan.</CardDescription>
+        </CardHeader>
+        <CardContent className="px-0 pb-2">
+          {requests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <div className="mb-3 rounded-full bg-muted p-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-medium">Belum ada permintaan</p>
+              <p className="mt-1 text-xs text-muted-foreground mb-4">
+                Permintaan ATK yang Anda buat akan ditampilkan di sini.
+              </p>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/app/new-request">Buat permintaan pertama</Link>
+              </Button>
+            </div>
+          ) : (
+            requests.map((req, index) => {
+              const config = statusConfig[req.status];
+              return (
+                <div key={req.id}>
+                  <Link
+                    to={`/app/request/${req.id}`}
+                    className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <p className="truncate text-sm font-medium">
+                          {req.document_number || `Permintaan #${req.id}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {req.items?.length ?? 0} item · Dok: {formatDate(req.document_date || req.submission_date)}
+                          {req.book_date && ` · Buku: ${formatDate(req.book_date)}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge variant={config?.variant ?? "outline"}>
+                        {config?.label ?? req.status}
+                      </Badge>
+                      <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
+                    </div>
+                  </Link>
+                  {index < requests.length - 1 && <Separator />}
                 </div>
-                {statusBadge(req.status)}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

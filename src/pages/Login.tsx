@@ -1,13 +1,19 @@
+
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -26,106 +32,102 @@ export default function Login() {
     }
   };
 
-  const demoUsers = [
-    { nip: "admin", pass: "admin123", role: "Administrator" },
-    { nip: "operator", pass: "oper123", role: "Operator" },
-    { nip: "kasubbag", pass: "kasub123", role: "Kasubbag" },
-    { nip: "user", pass: "user123", role: "User" },
-  ];
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-blue-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <img
-              src="/si-ismed-logo.svg"
-              alt="Logo SI-ISMED"
-              className="h-16 w-16 mx-auto mb-4"
-            />
-            <h1 className="text-2xl font-bold text-slate-800">
-              Masuk ke Sistem
-            </h1>
-            <p className="text-slate-500">
-              SATRIA — Sistem ATK Terintegrasi & Akurat
-            </p>
-          </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Username
-              </label>
-              <input 
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 focus:border-blue-500 focus:bg-white focus:outline-none transition-all"
-                placeholder="Masukkan username"
-                required
+        <Card className="shadow-2xl border-0 rounded-2xl overflow-hidden">
+
+          <CardHeader className="flex flex-col items-center justify-center text-center pt-9 pb-5 gap-4">
+
+            {/* Logo SI-ISMED */}
+            <div className="flex w-full items-center justify-center">
+              <img
+                src="/si-ismed-logo.svg"
+                alt="Logo SI-ISMED"
+                className="block h-24 w-24 object-contain"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Password
-              </label>
-              <input 
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50 focus:border-blue-500 focus:bg-white focus:outline-none transition-all"
-                placeholder="Masukkan password"
-                required
-              />
+            {/* Judul */}
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Masuk ke Sistem
+              </h1>
+
+              <p className="text-sm text-muted-foreground">
+                SI-ISMED — Sistem Manajemen Penyediaan
+              </p>
             </div>
 
-            {error && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm">
-                {error}
+          </CardHeader>
+
+          <CardContent className="px-7 pb-8 space-y-5">
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+
+              {/* Username */}
+              <div className="space-y-1.5">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Masukkan username"
+                  required
+                  autoComplete="username"
+                />
               </div>
-            )}
 
-            <button 
-              type="submit"
-              disabled={loading}
-              className="w-full py-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-blue-500/30 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all"
-            >
-              {loading ? <Loader2 size={20} className="animate-spin" /> : null}
-              {loading ? "Memproses..." : "Masuk"}
-            </button>
-          </form>
+              {/* Password */}
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password"
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
 
-          {/* Demo Users */}
-          <div className="mt-6 p-4 bg-slate-50 rounded-xl">
-            <div className="text-sm font-semibold text-slate-700 mb-2">
-              🔑 Akun Demo:
-            </div>
-            <div className="space-y-1 text-sm">
-              {demoUsers.map((u) => (
-                <div
-                  key={u.nip}
-                  className="flex justify-between text-slate-600"
-                >
-                  <span>
-                    {u.nip} / {u.pass}
-                  </span>
-                  <span className="text-slate-400">{u.role}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+              {/* Error */}
+              {error && (
+                <p className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2">
+                  {error}
+                </p>
+              )}
 
+              {/* Tombol Login */}
+              <Button
+                type="submit"
+                className="w-full"
+                size="lg"
+                disabled={loading}
+              >
+                {loading && (
+                  <Loader2 size={16} className="animate-spin mr-2" />
+                )}
+                {loading ? "Memproses..." : "Masuk"}
+              </Button>
+
+            </form>
+
+          </CardContent>
+        </Card>
+
+        {/* Kembali ke Beranda */}
         <Link
           to="/"
-          className="flex items-center justify-center gap-2 mt-6 text-white/70 hover:text-white transition-colors"
+          className="flex items-center justify-center gap-2 mt-6 text-white/70 hover:text-white transition-colors text-sm"
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={16} />
           Kembali ke Beranda
         </Link>
+
       </div>
     </div>
   );

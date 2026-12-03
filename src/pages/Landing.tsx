@@ -16,6 +16,10 @@ import {
   Zap,
   ChevronRight,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 
 // Counter animation component
 function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
@@ -40,65 +44,49 @@ function Counter({ end, suffix = "" }: { end: number; suffix?: string }) {
     return () => clearInterval(timer);
   }, [end]);
 
-  return (
-    <span>
-      {count}
-      {suffix}
-    </span>
-  );
+  return <span>{count}{suffix}</span>;
 }
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 text-slate-900 overflow-hidden">
+
       {/* Animated Background Orbs */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-400/20 rounded-full blur-[120px] animate-pulse" />
-        <div
-          className="absolute top-[20%] right-[-10%] w-[500px] h-[500px] bg-purple-400/15 rounded-full blur-[100px] animate-pulse"
-          style={{ animationDelay: "1s" }}
-        />
-        <div
-          className="absolute bottom-[-10%] left-[30%] w-[400px] h-[400px] bg-cyan-400/10 rounded-full blur-[80px] animate-pulse"
-          style={{ animationDelay: "2s" }}
-        />
+        <div className="absolute top-[20%] right-[-10%] w-[500px] h-[500px] bg-purple-400/15 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: "1s" }} />
+        <div className="absolute bottom-[-10%] left-[30%] w-[400px] h-[400px] bg-cyan-400/10 rounded-full blur-[80px] animate-pulse" style={{ animationDelay: "2s" }} />
       </div>
 
       {/* Navbar */}
-      <nav className="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/50 shadow-sm">
+      <nav className="fixed top-0 inset-x-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src="/si-ismed-logo.svg"
-              alt="Logo SI-ISMED"
-              className="h-10 w-10"
-            />
+            <img src="/si-ismed-logo.svg" alt="Logo SI-ISMED" className="h-10 w-10" />
             <div>
-              <div className="font-bold text-lg text-slate-900">SI-ISMED</div>
-              <div className="text-xs text-slate-500">
-                Sistem Manajemen Penyediaan
-              </div>
+              <div className="font-bold text-lg">SI-ISMED</div>
+              <div className="text-xs text-muted-foreground">Sistem Manajemen Penyediaan</div>
             </div>
           </div>
-          <Link
-            to="/login"
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-full font-semibold hover:bg-blue-700 transition-all text-sm shadow-lg shadow-blue-500/25"
-          >
-            <LogIn size={16} />
-            Masuk
-          </Link>
+          <Button asChild size="sm" className="rounded-full shadow-lg shadow-primary/25 gap-2">
+            <Link to="/login">
+              <LogIn size={15} />
+              Masuk
+            </Link>
+          </Button>
         </div>
       </nav>
 
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center pt-16 px-4">
         <div className="max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-12 items-center">
+
           {/* Left Content */}
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-100 border border-blue-200 rounded-full text-blue-600 text-sm mb-6">
-              <Sparkles size={14} />
-              <span>Solusi Digital Terbaru 2025</span>
-            </div>
+            <Badge variant="secondary" className="gap-1.5 mb-6 rounded-full px-4 py-1.5">
+              <Sparkles size={13} />
+              Solusi Digital Terbaru 2025
+            </Badge>
 
             <div className="mb-6">
               <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black leading-[0.9] tracking-tight">
@@ -110,345 +98,240 @@ export default function Landing() {
                 <div className="h-[3px] w-12 bg-gradient-to-r from-blue-600 to-cyan-400 rounded-full" />
                 <div className="h-[3px] w-4 bg-blue-300 rounded-full" />
               </div>
-              <p className="text-sm sm:text-base lg:text-lg font-bold text-slate-600 tracking-[0.2em] uppercase">
+              <p className="text-sm sm:text-base lg:text-lg font-bold text-muted-foreground tracking-[0.2em] uppercase">
                 Sistem Manajemen Penyediaan
               </p>
-              <p className="text-xs sm:text-sm lg:text-base font-semibold text-slate-500 tracking-[0.2em] uppercase mt-1">
+              <p className="text-xs sm:text-sm font-semibold text-muted-foreground/70 tracking-[0.2em] uppercase mt-1">
                 Badan Pusat Statistik Kepulauan Seribu
               </p>
             </div>
 
             <div className="flex flex-wrap gap-4 mb-10">
-              <Link
-                to="/login"
-                className="group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl font-bold text-lg hover:shadow-xl hover:shadow-blue-500/25 transition-all hover:-translate-y-0.5"
-              >
-                Masuk Sekarang
-                <ArrowRight
-                  size={20}
-                  className="group-hover:translate-x-1 transition-transform"
-                />
-              </Link>
-              <button  className="flex items-center gap-2 px-8 py-4 bg-white border border-slate-200 rounded-2xl font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm">
+              <Button asChild size="lg" className="rounded-2xl gap-2 text-base font-bold shadow-xl shadow-primary/25 hover:-translate-y-0.5 transition-transform group">
+                <Link to="/login">
+                  Masuk Sekarang
+                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </Button>
+              <Button variant="outline" size="lg" className="rounded-2xl gap-2 text-base font-semibold">
                 Lihat Demo
-              </button>
+              </Button>
             </div>
 
             {/* Trust Pills */}
             <div className="flex flex-wrap gap-3">
-              <div className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-full text-green-700 text-sm font-medium">
-                <CheckSquare size={14} />
+              <Badge variant="outline" className="gap-2 px-4 py-1.5 rounded-full text-green-700 border-green-200 bg-green-50 hover:bg-green-50">
+                <CheckSquare size={13} />
                 Transparan
-              </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 rounded-full text-blue-700 text-sm font-medium">
-                <Zap size={14} />
+              </Badge>
+              <Badge variant="outline" className="gap-2 px-4 py-1.5 rounded-full text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-50">
+                <Zap size={13} />
                 Real-time
-              </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-purple-50 border border-purple-200 rounded-full text-purple-700 text-sm font-medium">
-                <MessageSquare size={14} />
+              </Badge>
+              <Badge variant="outline" className="gap-2 px-4 py-1.5 rounded-full text-purple-700 border-purple-200 bg-purple-50 hover:bg-purple-50">
+                <MessageSquare size={13} />
                 Terintegrasi WhatsApp
-              </div>
+              </Badge>
             </div>
           </div>
 
-          {/* Right - Floating Cards */}
+          {/* Right - Floating Preview Card */}
           <div className="relative hidden lg:block">
-            {/* Main Dashboard Card */}
-            <div className="relative bg-white/90 backdrop-blur-xl border border-slate-200 rounded-3xl p-6 shadow-2xl shadow-slate-300/50 transform rotate-2 hover:rotate-0 transition-transform duration-500">
-              <div className="flex items-center justify-between mb-6">
+            <Card className="relative backdrop-blur-xl border shadow-2xl transform rotate-2 hover:rotate-0 transition-transform duration-500 overflow-hidden">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center text-white">
+                      <BarChart3 size={20} />
+                    </div>
+                    <div>
+                      <div className="font-bold text-sm">Dashboard ATK</div>
+                      <div className="text-xs text-muted-foreground">Live Preview</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <div className="w-3 h-3 bg-red-500 rounded-full" />
+                    <div className="w-3 h-3 bg-yellow-500 rounded-full" />
+                    <div className="w-3 h-3 bg-green-500 rounded-full" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  {[
+                    { label: "Pending",  value: "12", color: "from-yellow-500 to-orange-500" },
+                    { label: "Approved", value: "45", color: "from-green-500 to-emerald-500" },
+                    { label: "Stok",     value: "89", color: "from-blue-500 to-cyan-500"    },
+                  ].map((item, i) => (
+                    <div key={i} className="bg-muted rounded-xl p-3 text-center border">
+                      <div className={`text-xl font-bold bg-gradient-to-r ${item.color} bg-clip-text text-transparent`}>
+                        {item.value}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{item.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { item: "Kertas HVS A4", qty: "10 rim",  status: "approved" },
+                    { item: "Pulpen Hitam",   qty: "24 pcs",  status: "pending"  },
+                    { item: "Staples",        qty: "5 box",   status: "approved" },
+                  ].map((req, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 bg-muted rounded-xl border">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2 h-2 rounded-full ${req.status === "approved" ? "bg-green-500" : "bg-yellow-500"}`} />
+                        <span className="text-sm">{req.item}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{req.qty}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Badge className="absolute -top-4 -right-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 rounded-full shadow-lg animate-bounce border-0">
+              ✓ Real-time
+            </Badge>
+
+            <Card className="absolute -bottom-4 -left-8 shadow-xl border">
+              <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center text-white">
-                    <BarChart3 size={20} />
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
+                    <MessageSquare size={18} />
                   </div>
                   <div>
-                    <div className="font-bold text-slate-900">
-                      Dashboard ATK
-                    </div>
-                    <div className="text-xs text-slate-500">Live Preview</div>
+                    <div className="text-sm font-semibold">Notifikasi WhatsApp</div>
+                    <div className="text-xs text-muted-foreground">Request #0042 disetujui</div>
                   </div>
                 </div>
-                <div className="flex gap-1.5">
-                  <div className="w-3 h-3 bg-red-500 rounded-full" />
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full" />
-                  <div className="w-3 h-3 bg-green-500 rounded-full" />
-                </div>
-              </div>
-
-              {/* Mini Stats */}
-              <div className="grid grid-cols-3 gap-3 mb-4">
-                {[
-                  {
-                    label: "Pending",
-                    value: "12",
-                    color: "from-yellow-500 to-orange-500",
-                  },
-                  {
-                    label: "Approved",
-                    value: "45",
-                    color: "from-green-500 to-emerald-500",
-                  },
-                  {
-                    label: "Stok",
-                    value: "89",
-                    color: "from-blue-500 to-cyan-500",
-                  },
-                ].map((item, i) => (
-                  <div
-                    key={i}
-                    className="bg-slate-50 rounded-xl p-3 text-center border border-slate-100"
-                  >
-                    <div
-                      className={`text-xl font-bold bg-gradient-to-r ${item.color} bg-clip-text text-transparent`}
-                    >
-                      {item.value}
-                    </div>
-                    <div className="text-xs text-slate-500">{item.label}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Recent Requests */}
-              <div className="space-y-2">
-                {[
-                  { item: "Kertas HVS A4", qty: "10 rim", status: "approved" },
-                  { item: "Pulpen Hitam", qty: "24 pcs", status: "pending" },
-                  { item: "Staples", qty: "5 box", status: "approved" },
-                ].map((req, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-2 h-2 rounded-full ${req.status === "approved" ? "bg-green-500" : "bg-yellow-500"}`}
-                      />
-                      <span className="text-sm text-slate-700">{req.item}</span>
-                    </div>
-                    <span className="text-xs text-slate-500">{req.qty}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Floating Badge */}
-            <div className="absolute -top-4 -right-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg animate-bounce">
-              ✓ Real-time
-            </div>
-
-            {/* Floating Notification */}
-            <div className="absolute -bottom-4 -left-8 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
-                  <MessageSquare size={18} />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    Notifikasi WhatsApp
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    Request #0042 disetujui
-                  </div>
-                </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
 
       {/* Stats Bar */}
-      <section className="relative py-12 border-y border-slate-200 bg-white/70 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4">
+      <section className="relative py-12 bg-background/70 backdrop-blur-sm">
+        <Separator />
+        <div className="max-w-6xl mx-auto px-4 py-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              {
-                icon: FileText,
-                value: 500,
-                suffix: "+",
-                label: "Permintaan Diproses",
-                color: "text-blue-600",
-              },
-              {
-                icon: Users,
-                value: 50,
-                suffix: "",
-                label: "Pengguna Aktif",
-                color: "text-purple-600",
-              },
-              {
-                icon: TrendingUp,
-                value: 99,
-                suffix: "%",
-                label: "Tingkat Approval",
-                color: "text-green-600",
-              },
-              {
-                icon: Clock,
-                value: 24,
-                suffix: "h",
-                label: "Response Time",
-                color: "text-cyan-600",
-              },
+              { icon: FileText,   value: 500, suffix: "+", label: "Permintaan Diproses", color: "text-blue-600"   },
+              { icon: Users,      value: 50,  suffix: "",  label: "Pengguna Aktif",       color: "text-purple-600" },
+              { icon: TrendingUp, value: 99,  suffix: "%", label: "Tingkat Approval",     color: "text-green-600"  },
+              { icon: Clock,      value: 24,  suffix: "h", label: "Response Time",        color: "text-cyan-600"   },
             ].map((stat, i) => (
               <div key={i} className="text-center">
                 <stat.icon size={24} className={`mx-auto mb-3 ${stat.color}`} />
-                <div className="text-3xl font-black text-slate-900 mb-1">
+                <div className="text-3xl font-black mb-1">
                   <Counter end={stat.value} suffix={stat.suffix} />
                 </div>
-                <div className="text-sm text-slate-500">{stat.label}</div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
+        <Separator />
       </section>
 
       {/* Features Bento Grid */}
       <section className="py-24 relative">
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-black mb-4 text-slate-900">
+            <h2 className="text-3xl sm:text-4xl font-black mb-4">
               Fitur <span className="text-blue-600">Unggulan</span>
             </h2>
-            <p className="text-slate-600 max-w-xl mx-auto">
-              SI-ISMED hadir dengan fitur lengkap untuk manajemen ATK yang modern
-              dan efisien
+            <p className="text-muted-foreground max-w-xl mx-auto">
+              SI-ISMED hadir dengan fitur lengkap untuk manajemen ATK yang modern dan efisien
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4">
             {/* Large Card */}
-            <div className="md:col-span-2 bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200 rounded-3xl p-8 hover:border-blue-300 transition-all group">
-              <div className="flex items-start justify-between mb-6">
-                <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                  <BarChart3 size={28} />
+            <Card className="md:col-span-2 bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200 hover:border-blue-300 transition-all group">
+              <CardContent className="p-8">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                    <BarChart3 size={28} />
+                  </div>
+                  <ChevronRight size={20} className="text-muted-foreground group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
                 </div>
-                <ChevronRight
-                  size={20}
-                  className="text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all"
-                />
-              </div>
-              <h3 className="text-xl font-bold mb-2 text-slate-900">
-                Dashboard Real-time
-              </h3>
-              <p className="text-slate-600 mb-6">
-                Monitoring stok, permintaan, dan approval secara real-time
-                dengan visualisasi yang intuitif
-              </p>
-              <div className="grid grid-cols-4 gap-3">
-                {["Pending", "Verified", "Approved", "Completed"].map(
-                  (s, i) => (
-                    <div
-                      key={i}
-                      className="bg-white rounded-xl p-3 text-center border border-slate-100 shadow-sm"
-                    >
-                      <div className="text-lg font-bold text-slate-900">
-                        {[12, 8, 45, 123][i]}
-                      </div>
-                      <div className="text-xs text-slate-500">{s}</div>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
+                <h3 className="text-xl font-bold mb-2">Dashboard Real-time</h3>
+                <p className="text-muted-foreground mb-6">
+                  Monitoring stok, permintaan, dan approval secara real-time dengan visualisasi yang intuitif
+                </p>
+                <div className="grid grid-cols-4 gap-3">
+                  {["Pending", "Verified", "Approved", "Completed"].map((s, i) => (
+                    <Card key={i} className="shadow-sm">
+                      <CardContent className="p-3 text-center">
+                        <div className="text-lg font-bold">{[12, 8, 45, 123][i]}</div>
+                        <div className="text-xs text-muted-foreground">{s}</div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Right Cards */}
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-3xl p-6 hover:border-green-300 hover:shadow-lg transition-all group">
-                <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600 mb-4 group-hover:scale-110 transition-transform">
-                  <CheckSquare size={24} />
-                </div>
-                <h3 className="font-bold mb-1 text-slate-900">
-                  Multi-level Approval
-                </h3>
-                <p className="text-sm text-slate-600">
-                  Workflow approval transparan
-                </p>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-3xl p-6 hover:border-purple-300 hover:shadow-lg transition-all group">
-                <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-4 group-hover:scale-110 transition-transform">
-                  <MessageSquare size={24} />
-                </div>
-                <h3 className="font-bold mb-1 text-slate-900">
-                  Notifikasi WhatsApp
-                </h3>
-                <p className="text-sm text-slate-600">Alert langsung ke WA</p>
-              </div>
+              {[
+                { icon: CheckSquare, color: "bg-green-100 text-green-600",  border: "hover:border-green-300",  title: "Multi-level Approval",    desc: "Workflow approval transparan" },
+                { icon: MessageSquare, color: "bg-purple-100 text-purple-600", border: "hover:border-purple-300", title: "Notifikasi WhatsApp",     desc: "Alert langsung ke WA"        },
+              ].map(({ icon: Icon, color, border, title, desc }, i) => (
+                <Card key={i} className={`${border} hover:shadow-lg transition-all group`}>
+                  <CardContent className="p-6">
+                    <div className={`w-12 h-12 ${color} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                      <Icon size={24} />
+                    </div>
+                    <h3 className="font-bold mb-1">{title}</h3>
+                    <p className="text-sm text-muted-foreground">{desc}</p>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
 
             {/* Bottom Row */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 hover:border-red-300 hover:shadow-lg transition-all group">
-              <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center text-red-600 mb-4 group-hover:scale-110 transition-transform">
-                <Lock size={24} />
-              </div>
-              <h3 className="font-bold mb-1 text-slate-900">
-                Aman & Terkontrol
-              </h3>
-              <p className="text-sm text-slate-600">
-                Role-based access control
-              </p>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 hover:border-yellow-300 hover:shadow-lg transition-all group">
-              <div className="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center text-yellow-600 mb-4 group-hover:scale-110 transition-transform">
-                <Zap size={24} />
-              </div>
-              <h3 className="font-bold mb-1 text-slate-900">Proses Cepat</h3>
-              <p className="text-sm text-slate-600">Workflow yang efisien</p>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 hover:border-cyan-300 hover:shadow-lg transition-all group">
-              <div className="w-12 h-12 bg-cyan-100 rounded-xl flex items-center justify-center text-cyan-600 mb-4 group-hover:scale-110 transition-transform">
-                <Shield size={24} />
-              </div>
-              <h3 className="font-bold mb-1 text-slate-900">Audit Trail</h3>
-              <p className="text-sm text-slate-600">
-                Tracking lengkap aktivitas
-              </p>
-            </div>
+            {[
+              { icon: Lock,   color: "bg-red-100 text-red-600",    border: "hover:border-red-300",    title: "Aman & Terkontrol", desc: "Role-based access control"  },
+              { icon: Zap,    color: "bg-yellow-100 text-yellow-600", border: "hover:border-yellow-300", title: "Proses Cepat",     desc: "Workflow yang efisien"      },
+              { icon: Shield, color: "bg-cyan-100 text-cyan-600",   border: "hover:border-cyan-300",   title: "Audit Trail",       desc: "Tracking lengkap aktivitas" },
+            ].map(({ icon: Icon, color, border, title, desc }, i) => (
+              <Card key={i} className={`${border} hover:shadow-lg transition-all group`}>
+                <CardContent className="p-6">
+                  <div className={`w-12 h-12 ${color} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                    <Icon size={24} />
+                  </div>
+                  <h3 className="font-bold mb-1">{title}</h3>
+                  <p className="text-sm text-muted-foreground">{desc}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
       </section>
 
       {/* How It Works */}
-      <section className="py-24 bg-slate-50/80 backdrop-blur-sm">
+      <section className="py-24 bg-muted/50 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl font-black mb-4 text-slate-900">
-              Cara Kerja
-            </h2>
-            <p className="text-slate-600">Proses sederhana dalam 4 langkah</p>
+            <h2 className="text-3xl font-black mb-4">Cara Kerja</h2>
+            <p className="text-muted-foreground">Proses sederhana dalam 4 langkah</p>
           </div>
 
           <div className="grid md:grid-cols-4 gap-8">
             {[
-              {
-                step: 1,
-                title: "Buat Request",
-                desc: "Ajukan permintaan ATK melalui form digital",
-                icon: FileText,
-              },
-              {
-                step: 2,
-                title: "Verifikasi",
-                desc: "Admin memverifikasi ketersediaan stok",
-                icon: CheckSquare,
-              },
-              {
-                step: 3,
-                title: "Approval",
-                desc: "Pimpinan menyetujui permintaan",
-                icon: Shield,
-              },
-              {
-                step: 4,
-                title: "Selesai",
-                desc: "Cetak surat dan ambil barang",
-                icon: Sparkles,
-              },
+              { step: 1, title: "Buat Request", desc: "Ajukan permintaan ATK melalui form digital",  icon: FileText   },
+              { step: 2, title: "Verifikasi",   desc: "Admin memverifikasi ketersediaan stok",        icon: CheckSquare },
+              { step: 3, title: "Approval",     desc: "Pimpinan menyetujui permintaan",               icon: Shield      },
+              { step: 4, title: "Selesai",      desc: "Cetak surat dan ambil barang",                 icon: Sparkles    },
             ].map((item, i) => (
               <div key={i} className="relative text-center">
                 <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-black text-white shadow-lg shadow-blue-500/25">
                   {item.step}
                 </div>
-                <h3 className="font-bold mb-2 text-slate-900">{item.title}</h3>
-                <p className="text-sm text-slate-600">{item.desc}</p>
+                <h3 className="font-bold mb-2">{item.title}</h3>
+                <p className="text-sm text-muted-foreground">{item.desc}</p>
                 {i < 3 && (
                   <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-gradient-to-r from-blue-300 to-transparent" />
                 )}
@@ -461,53 +344,41 @@ export default function Landing() {
       {/* CTA Section */}
       <section className="py-24 relative">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl sm:text-4xl font-black mb-6 text-slate-900">
-            Siap Mendigitalkan
-            <br />
-            Manajemen ATK Anda?
+          <h2 className="text-3xl sm:text-4xl font-black mb-6">
+            Siap Mendigitalkan<br />Manajemen ATK Anda?
           </h2>
-          <p className="text-slate-600 mb-10 max-w-xl mx-auto">
-            Bergabung dengan pengguna lainnya dan nikmati kemudahan pengelolaan
-            ATK yang modern
+          <p className="text-muted-foreground mb-10 max-w-xl mx-auto">
+            Bergabung dengan pengguna lainnya dan nikmati kemudahan pengelolaan ATK yang modern
           </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-3 px-10 py-5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-2xl font-bold text-xl hover:shadow-xl hover:shadow-blue-500/25 transition-all hover:-translate-y-1"
-          >
-            Mulai Sekarang
-            <ArrowRight size={24} />
-          </Link>
+          <Button asChild size="lg" className="rounded-2xl gap-3 text-xl px-10 py-6 h-auto shadow-xl shadow-primary/25 hover:-translate-y-1 transition-transform">
+            <Link to="/login">
+              Mulai Sekarang
+              <ArrowRight size={22} />
+            </Link>
+          </Button>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="py-10 border-t border-slate-200 bg-white/80 backdrop-blur-sm">
+      <footer className="py-10 bg-background/80 backdrop-blur-sm">
+        <Separator className="mb-10" />
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <img
-                src="/si-ismed-logo.svg"
-                alt="Logo SI-ISMED"
-                className="h-8 w-8"
-              />
-              <span className="text-slate-500 text-sm">
-                © 2025 SI-ISMED - BPS Kepulauan Seribu
+              <img src="/si-ismed-logo.svg" alt="Logo SI-ISMED" className="h-8 w-8" />
+              <span className="text-muted-foreground text-sm">
+                © {new Date().getFullYear()} SI-ISMED — BPS Kepulauan Seribu
               </span>
             </div>
-            <div className="flex gap-6 text-sm text-slate-500">
-              <a href="#" className="hover:text-blue-600 transition-colors">
-                Bantuan
-              </a>
-              <a href="#" className="hover:text-blue-600 transition-colors">
-                Kontak
-              </a>
-              <a href="#" className="hover:text-blue-600 transition-colors">
-                Kebijakan Privasi
-              </a>
+            <div className="flex gap-6 text-sm text-muted-foreground">
+              <a href="#" className="hover:text-foreground transition-colors">Bantuan</a>
+              <a href="#" className="hover:text-foreground transition-colors">Kontak</a>
+              <a href="#" className="hover:text-foreground transition-colors">Kebijakan Privasi</a>
             </div>
           </div>
         </div>
       </footer>
+
     </div>
   );
 }
