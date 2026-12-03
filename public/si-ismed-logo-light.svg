@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">SI-ISMED logo icon</title>
+  <desc id="desc">Blue geometric emblem with a checklist and stacked supply boxes, without text.</desc>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#159BE8"/>
+      <stop offset=".52" stop-color="#0875C9"/>
+      <stop offset="1" stop-color="#064A91"/>
+    </linearGradient>
+    <linearGradient id="deep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#126CB0"/>
+      <stop offset="1" stop-color="#082F63"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#28D0F4"/>
+      <stop offset="1" stop-color="#0785D8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Light neutral background for better contrast on dark website surfaces -->
+  <rect x="0" y="0" width="512" height="512" rx="88" fill="#F1F5F9"/>
+
+  <g transform="translate(41 41) scale(0.84)">
+  <!-- Outer geometric S / integrated system frame -->
+  <path d="M256 26 425 124Q442 134 442 154V225L389 194V159L256 82 122 159 73 187 183 250 130 281 43 231Q25 220 25 199V158Q25 137 43 126L232 17Q244 10 256 17Z"
+        fill="url(#blue)"/>
+  <path d="M25 299 78 330V359L256 462 389 385 389 349 442 318V354Q442 375 424 386L270 475Q256 484 241 475L43 361Q25 351 25 330Z"
+        fill="url(#deep)"/>
+
+  <!-- Clipboard -->
+  <path d="M169 157Q169 143 183 143H208Q214 121 237 121H275Q298 121 304 143H329Q343 143 343 157V348Q343 362 329 362H183Q169 362 169 348Z"
+        fill="url(#deep)" stroke="#0A4F91" stroke-width="5"/>
+  <path d="M222 139Q222 128 237 128H275Q290 128 290 143V153H222Z" fill="#0A3E78"/>
+  <circle cx="256" cy="140" r="6" fill="#159BE8"/>
+
+  <!-- Checklist marks and lines -->
+  <path d="m202 205 12 12 23-27" fill="none" stroke="#25B8EE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M251 209H309" stroke="#159BE8" stroke-width="10" stroke-linecap="round"/>
+  <path d="m202 254 12 12 23-27" fill="none" stroke="#25B8EE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M251 258H309" stroke="#159BE8" stroke-width="10" stroke-linecap="round"/>
+  <path d="M251 307H309" stroke="#159BE8" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Supply boxes -->
+  <g stroke="#082F63" stroke-width="5" stroke-linejoin="round">
+    <path d="m91 315 78-39 82 34-79 44Z" fill="#1685CC"/>
+    <path d="m91 315 81 39v76l-81-39Z" fill="url(#deep)"/>
+    <path d="m172 354 79-44v76l-79 44Z" fill="#0A5C9E"/>
+    <path d="m133 295 40 19-1 30-39-18Z" fill="#062D5A" stroke="none"/>
+    <path d="m227 360 76-39 83 34-78 45Z" fill="#1685CC"/>
+    <path d="m227 360 81 40v75l-81-39Z" fill="url(#deep)"/>
+    <path d="m308 400 78-45v75l-78 45Z" fill="#0A5C9E"/>
+    <path d="m269 340 40 20-1 29-39-18Z" fill="#062D5A" stroke="none"/>
+    <path d="m173 260 65-33 76 31-67 37Z" fill="#1685CC"/>
+    <path d="m173 260 74 35v66l-74-35Z" fill="url(#deep)"/>
+    <path d="m247 295 67-37v66l-67 37Z" fill="#0A5C9E"/>
+    <path d="m209 242 37 18-1 27-36-17Z" fill="#062D5A" stroke="none"/>
+  </g>
+
+  <!-- Motion / supply flow swoosh -->
+  <path d="M132 444Q290 448 423 340Q451 317 460 278Q476 323 447 365Q365 481 132 478Q100 478 76 469Q105 458 132 444Z"
+        fill="url(#cyan)"/>
+  <path d="M111 486Q291 496 433 410Q390 461 294 485Q196 511 111 486Z" fill="#0875C9" opacity=".95"/>
+  </g>
+</svg>

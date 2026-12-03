@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
@@ -17,7 +17,6 @@ import {
   ArrowUpRight,
   Inbox,
 } from "lucide-react";
-import { useEffect } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -115,17 +114,41 @@ function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible="icon" className="print:hidden" style={{ "--sidebar": "#1e3a6e", "--sidebar-foreground": "#e8edf5", "--sidebar-accent": "#2d4f8a", "--sidebar-accent-foreground": "#e8edf5", "--sidebar-border": "rgba(255,255,255,0.1)", "--sidebar-primary": "#3b82f6", "--sidebar-primary-foreground": "#ffffff" } as React.CSSProperties}>
+    <Sidebar
+      collapsible="icon"
+      className="print:hidden"
+      style={{
+        "--sidebar": "#1e3a6e",
+        "--sidebar-foreground": "#e8edf5",
+        "--sidebar-accent": "#2d4f8a",
+        "--sidebar-accent-foreground": "#e8edf5",
+        "--sidebar-border": "rgba(255,255,255,0.1)",
+        "--sidebar-primary": "#3b82f6",
+        "--sidebar-primary-foreground": "#ffffff",
+      } as React.CSSProperties}
+    >
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className="flex items-center gap-2.5 px-1 py-1">
-          <img src="/si-ismed-logo.svg" alt="Logo SI-ISMED" className="h-8 w-8 shrink-0 object-contain" />
-          <div className="flex-1 overflow-hidden group-data-[collapsible=icon]:hidden">
-            <div className="font-bold text-sm leading-tight">SI-ISMED</div>
-            <div className="text-[10px] text-sidebar-foreground/50 leading-tight">
-              Sistem Manajemen Penyediaan
+        <Link
+          to="/app"
+          title="Kembali ke Dashboard SI-ISMED"
+          aria-label="SI-ISMED - Kembali ke Dashboard"
+          onClick={() => setOpenMobile(false)}
+          className="block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        >
+          <div className="flex items-center gap-2.5 px-1 py-1">
+            <img
+              src="/si-ismed-logo-light.svg"
+              alt="Logo SI-ISMED"
+              className="h-8 w-8 shrink-0 object-contain"
+            />
+            <div className="flex-1 overflow-hidden group-data-[collapsible=icon]:hidden">
+              <div className="font-bold text-sm leading-tight">SI-ISMED</div>
+              <div className="text-[10px] text-sidebar-foreground/50 leading-tight">
+                Sistem Manajemen Penyediaan
+              </div>
             </div>
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent className="sidebar-scroll">
@@ -203,9 +226,9 @@ export default function Layout() {
         <AppSidebar />
 
         <div className="flex flex-1 flex-col min-w-0">
-          {/* Top bar — hanya tampil di mobile untuk trigger */}
-          <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background px-4 print:hidden lg:hidden">
-            <SidebarTrigger />
+          {/* Top bar — selalu tampil, trigger untuk mobile & desktop */}
+          <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background px-4 print:hidden">
+            <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
             <Separator orientation="vertical" className="h-5" />
             <span className="font-semibold text-sm truncate">
               {location.pathname === "/app" ? "Dashboard" : "SI-ISMED"}
