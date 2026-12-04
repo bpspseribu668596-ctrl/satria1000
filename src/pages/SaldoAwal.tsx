@@ -196,7 +196,7 @@ export default function SaldoAwal() {
             </select>
           </div>
           <Button variant="outline" onClick={downloadTemplate}>
-            <Download className="mr-2 h-4 w-4" /> Download Data
+            <Download className="mr-2 h-4 w-4" /> Unduh Data
           </Button>
           <Button variant="outline" onClick={handleImportFromMaster} disabled={saving}>
             Import dari Master
@@ -250,7 +250,7 @@ export default function SaldoAwal() {
                 <TableRow>
                   <TableCell colSpan={7} className="py-16 text-center">
                     <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-                    <p className="text-sm text-muted-foreground">Belum ada data saldo awal untuk tahun {year}</p>
+                    <p className="text-sm text-muted-foreground">Belum ada data saldo awal untuk tahun {year}.</p>
                   </TableCell>
                 </TableRow>
               ) : balances.map((balance, index) => (

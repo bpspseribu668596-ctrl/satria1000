@@ -121,7 +121,7 @@ export default function MonitoringStok() {
       {/* Search + Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Data Stok Barang</CardTitle>
+          <CardTitle>Data Stok Persediaan</CardTitle>
           <CardDescription>
             <div className="relative mt-1 w-full md:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -147,7 +147,7 @@ export default function MonitoringStok() {
               {filteredStock.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="py-16 text-center text-muted-foreground">
-                    {stockLoading ? "Memuat data stok..." : "Tidak ada data"}
+                    {stockLoading ? "Memuat data stok..." : "Tidak ada data stok yang cocok."}
                   </TableCell>
                 </TableRow>
               ) : filteredStock.map((item, index) => (

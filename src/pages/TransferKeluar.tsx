@@ -73,7 +73,7 @@ export default function TransferKeluarPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Data Transfer Keluar</CardTitle>
+          <CardTitle>Daftar Transfer Keluar</CardTitle>
           <CardDescription>{transfers.length} dokumen tercatat</CardDescription>
         </CardHeader>
         <CardContent className="px-0 pb-0">
@@ -81,6 +81,7 @@ export default function TransferKeluarPage() {
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-3 rounded-full bg-muted p-3"><ArrowUpRight className="h-5 w-5 text-muted-foreground" /></div>
               <p className="text-sm font-medium">Belum ada data transfer keluar</p>
+              <p className="mt-1 text-xs text-muted-foreground">Klik "Tambah Transfer Keluar" untuk mencatat pengiriman barang.</p>
             </div>
           ) : (
             <Table>

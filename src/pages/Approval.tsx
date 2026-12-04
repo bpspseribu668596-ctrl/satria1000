@@ -5,9 +5,9 @@ import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { ShieldCheck, Clock, CheckCircle, XCircle, ClipboardCheck, PackageSearch, Edit } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import FilterTabs from "../components/FilterTabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -114,25 +114,15 @@ export default function Approval() {
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {filterTabs.map(({ key, label }) => {
-          const count = key === "all" ? requests.length : requests.filter(r => r.status === key).length;
-          return (
-            <Button
-              key={key}
-              size="sm"
-              variant={filter === key ? "default" : "outline"}
-              onClick={() => setFilter(key as typeof filter)}
-              className="gap-2"
-            >
-              {label}
-              <Badge variant={filter === key ? "secondary" : "outline"} className="text-[10px] px-1.5 py-0 h-4">
-                {count}
-              </Badge>
-            </Button>
-          );
-        })}
-      </div>
+      <FilterTabs
+        tabs={filterTabs.map(({ key, label }) => ({
+          key,
+          label,
+          count: key === "all" ? requests.length : requests.filter(r => r.status === key).length,
+        }))}
+        active={filter}
+        onChange={(key) => setFilter(key as typeof filter)}
+      />
 
       {/* Table */}
       <Card>

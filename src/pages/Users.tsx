@@ -166,8 +166,8 @@ export default function Users() {
       {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Kelola User</h1>
-          <p className="text-sm text-muted-foreground">Manajemen akun pengguna sistem SI-ISMED.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Kelola Pengguna</h1>
+          <p className="text-sm text-muted-foreground">Manajemen akun pengguna sistem.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input type="file" ref={excelInputRef} onChange={handleImport} className="hidden" accept=".xlsx,.xls" />
@@ -178,7 +178,7 @@ export default function Users() {
             <Download className="mr-2 h-4 w-4" /> Export Excel
           </Button>
           <Button onClick={() => setShowModal(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Tambah User
+            <Plus className="mr-2 h-4 w-4" /> Tambah Pengguna
           </Button>
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function Users() {
       <Card>
         <CardHeader>
           <CardTitle>Daftar Pengguna</CardTitle>
-          <CardDescription>{users.length} pengguna terdaftar.</CardDescription>
+          <CardDescription>{users.length} pengguna terdaftar</CardDescription>
         </CardHeader>
         <CardContent className="px-0 pb-0">
           <Table>
@@ -239,7 +239,7 @@ export default function Users() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
             <CardHeader>
-              <CardTitle>{editingId ? "Edit User" : "Tambah User Baru"}</CardTitle>
+              <CardTitle>{editingId ? "Edit Pengguna" : "Tambah Pengguna"}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">

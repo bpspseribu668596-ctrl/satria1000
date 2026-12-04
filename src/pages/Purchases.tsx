@@ -505,8 +505,8 @@ export default function Purchases() {
       {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Menu Pembelian</h1>
-          <p className="text-sm text-muted-foreground">Kelola data pembelian dan import nota dari SAKTI.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Pembelian</h1>
+          <p className="text-sm text-muted-foreground">Kelola data pembelian ATK dan impor nota dari SAKTI.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => navigate("/app/purchases/new")}>
@@ -515,7 +515,7 @@ export default function Purchases() {
           <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={parsingExcel}>
             {parsingExcel
               ? <><div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Membaca Excel...</>
-              : <><FileSpreadsheet className="mr-2 h-4 w-4" />Import Excel SAKTI</>}
+              : <><FileSpreadsheet className="mr-2 h-4 w-4" />Impor Excel SAKTI</>}
           </Button>
           <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleFileSelect} className="hidden" />
         </div>
@@ -548,7 +548,7 @@ export default function Purchases() {
       {/* Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Data Pembelian ATK</CardTitle>
+          <CardTitle>Daftar Pembelian</CardTitle>
           <CardDescription>{purchases.length} dokumen tercatat</CardDescription>
         </CardHeader>
         <CardContent className="px-0 pb-0">
@@ -558,7 +558,7 @@ export default function Purchases() {
                 <FileText className="h-5 w-5 text-muted-foreground" />
               </div>
               <p className="text-sm font-medium">Belum ada data pembelian</p>
-              <p className="mt-1 text-xs text-muted-foreground mb-4">Klik "Tambah Pembelian" atau "Import Excel SAKTI" untuk mulai input data</p>
+              <p className="mt-1 text-xs text-muted-foreground mb-4">Klik "Tambah Pembelian" atau "Impor Excel SAKTI" untuk mulai input data.</p>
             </div>
           ) : (
             <Table>

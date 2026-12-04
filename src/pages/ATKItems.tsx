@@ -212,7 +212,7 @@ export default function ATKItems() {
                   <TableCell colSpan={4} className="py-16 text-center">
                     <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
                     <p className="text-sm text-muted-foreground">
-                      {searchTerm ? "Tidak ada item yang cocok" : "Belum ada data item"}
+                      {searchTerm ? "Tidak ada item yang cocok dengan pencarian." : "Belum ada data item ATK."}
                     </p>
                   </TableCell>
                 </TableRow>

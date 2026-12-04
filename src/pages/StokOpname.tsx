@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import FilterTabs from "../components/FilterTabs";
 
 interface StockItem {
   item_code?: string;
@@ -430,7 +431,7 @@ export default function StokOpnamePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight">Stok Opname</h1>
-            <p className="text-sm text-muted-foreground">Catat stok aktual dan bandingkan dengan stok sistem.</p>
+          <p className="text-sm text-muted-foreground">Catat stok aktual dan bandingkan dengan stok sistem.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
@@ -611,30 +612,14 @@ export default function StokOpnamePage() {
                 <label className="block text-xs font-semibold text-slate-700 mb-2">
                   Pilihan Barang:
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFilterMode("all")}
-                    className={`py-2 px-3 text-xs rounded-xl font-medium border text-left transition-colors ${
-                      filterMode === "all"
-                        ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Semua Barang ({stockItems.length} item)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilterMode("active")}
-                    className={`py-2 px-3 text-xs rounded-xl font-medium border text-left transition-colors ${
-                      filterMode === "active"
-                        ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Hanya Ada Saldo ({stockItems.filter((i) => i.system_quantity > 0).length} item)
-                  </button>
-                </div>
+                <FilterTabs
+                  tabs={[
+                    { key: "all",    label: "Semua Barang",    count: stockItems.length },
+                    { key: "active", label: "Hanya Ada Saldo", count: stockItems.filter(i => i.system_quantity > 0).length },
+                  ]}
+                  active={filterMode}
+                  onChange={(key) => setFilterMode(key as "all" | "active")}
+                />
               </div>
 
               {/* Nomor Dokumen */}
