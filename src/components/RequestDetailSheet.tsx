@@ -2,16 +2,17 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { db, type Request, type User, type Settings } from "../lib/db";
 import { X, FileText, CheckCircle, XCircle, Clock, Edit } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
-type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
-const statusConfig: Record<string, { label: string; variant: StatusVariant; color: string }> = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "outline",     color: "bg-yellow-50 text-yellow-700 border-yellow-200" },
-  verified:             { label: "Terverifikasi",        variant: "secondary",   color: "bg-blue-50 text-blue-700 border-blue-200"       },
-  approved:             { label: "Disetujui",            variant: "default",     color: "bg-green-50 text-green-700 border-green-200"    },
-  rejected:             { label: "Ditolak",              variant: "destructive", color: "bg-red-50 text-red-700 border-red-200"          },
-  revision_requested:   { label: "Perlu Revisi",         variant: "outline",     color: "bg-orange-50 text-orange-700 border-orange-200" },
-  diserahkan:           { label: "Diserahkan",           variant: "secondary",   color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+const statusConfig: Record<string, { label: string; variant: StatusVariant }> = {
+  pending_verification: { label: "Menunggu Verifikasi", variant: "warning"  },
+  verified:             { label: "Terverifikasi",        variant: "info"     },
+  approved:             { label: "Disetujui",            variant: "success"  },
+  rejected:             { label: "Ditolak",              variant: "danger"   },
+  revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
+  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {
@@ -155,14 +156,16 @@ export default function RequestDetailSheet({ requestId, onClose }: Props) {
             <div className="p-5 space-y-5">
 
               {/* Status badge */}
-              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border ${cfg?.color ?? "bg-muted text-muted-foreground"}`}>
-                {request.status === "approved"   && <CheckCircle size={16} />}
-                {request.status === "rejected"   && <XCircle size={16} />}
-                {request.status === "diserahkan" && <CheckCircle size={16} />}
-                {["pending_verification", "verified"].includes(request.status) && <Clock size={16} />}
-                {request.status === "revision_requested" && <Edit size={16} />}
-                {cfg?.label ?? request.status}
-              </div>
+              {request && (
+                <Badge variant={cfg?.variant ?? "outline"} className="gap-1.5 px-3.5 py-1.5 text-sm">
+                  {request.status === "approved"   && <CheckCircle size={15} />}
+                  {request.status === "rejected"   && <XCircle size={15} />}
+                  {request.status === "diserahkan" && <CheckCircle size={15} />}
+                  {["pending_verification", "verified"].includes(request.status) && <Clock size={15} />}
+                  {request.status === "revision_requested" && <Edit size={15} />}
+                  {cfg?.label ?? request.status}
+                </Badge>
+              )}
 
               {/* Info grid */}
               <div className="grid grid-cols-2 gap-3">

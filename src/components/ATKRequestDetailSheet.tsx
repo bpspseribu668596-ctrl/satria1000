@@ -9,7 +9,12 @@ import {
   Clock,
   Edit,
   ClipboardCheck,
+  ShieldCheck,
+  ExternalLink,
+  Link as LinkIcon,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -18,15 +23,17 @@ interface RequestWithItems extends ATKRequest {
   reviewer_name?: string;
 }
 
+type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
+
 const statusConfig: Record<
   string,
-  { label: string; icon: React.ElementType; color: string }
+  { label: string; icon: React.ElementType; variant: StatusVariant }
 > = {
-  pending:  { label: "Menunggu Pemeriksaan",             icon: Clock,         color: "bg-yellow-50 text-yellow-700 border-yellow-200"  },
-  revision: { label: "Perlu Revisi",                     icon: Edit,          color: "bg-orange-50 text-orange-700 border-orange-200"  },
-  verified: { label: "Sudah Diperiksa — Menunggu Kasubbag", icon: ClipboardCheck, color: "bg-blue-50 text-blue-700 border-blue-200"   },
-  approved: { label: "Disetujui",                        icon: CheckCircle,   color: "bg-green-50 text-green-700 border-green-200"     },
-  rejected: { label: "Ditolak",                          icon: XCircle,       color: "bg-red-50 text-red-700 border-red-200"           },
+  pending:  { label: "Menunggu Pemeriksaan",                icon: Clock,         variant: "warning" },
+  revision: { label: "Perlu Revisi",                        icon: Edit,          variant: "warning" },
+  verified: { label: "Sudah Diperiksa — Menunggu Kasubbag", icon: ClipboardCheck,variant: "info"    },
+  approved: { label: "Disetujui",                           icon: CheckCircle,   variant: "success" },
+  rejected: { label: "Ditolak",                             icon: XCircle,       variant: "danger"  },
 };
 
 function formatDate(value?: string | null) {
@@ -173,10 +180,12 @@ export default function ATKRequestDetailSheet({ requestId, onClose }: Props) {
             <div className="p-5 space-y-5">
 
               {/* Status badge */}
-              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border ${cfg?.color ?? "bg-muted text-muted-foreground"}`}>
-                <StatusIcon size={16} />
-                {cfg?.label ?? request.status}
-              </div>
+              {request && (
+                <Badge variant={cfg?.variant ?? "outline"} className="gap-1.5 px-3.5 py-1.5 text-sm">
+                  <StatusIcon size={15} />
+                  {cfg?.label ?? request.status}
+                </Badge>
+              )}
 
               {/* Alur progress */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">

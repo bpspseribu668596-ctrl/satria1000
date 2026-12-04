@@ -26,18 +26,18 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
-type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<
   string,
   { label: string; variant: StatusVariant }
 > = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "outline" },
-  verified: { label: "Terverifikasi", variant: "secondary" },
-  approved: { label: "Disetujui", variant: "default" },
-  rejected: { label: "Ditolak", variant: "destructive" },
-  revision_requested: { label: "Perlu Revisi", variant: "outline" },
-  diserahkan: { label: "Diserahkan", variant: "secondary" },
+  pending_verification: { label: "Menunggu Verifikasi", variant: "warning"  },
+  verified:             { label: "Terverifikasi",        variant: "info"     },
+  approved:             { label: "Disetujui",            variant: "success"  },
+  rejected:             { label: "Ditolak",              variant: "danger"   },
+  revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
+  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {

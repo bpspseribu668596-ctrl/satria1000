@@ -12,15 +12,15 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 
-type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<string, { label: string; variant: StatusVariant; icon: React.ElementType }> = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "outline",     icon: Clock           },
-  verified:             { label: "Terverifikasi",        variant: "secondary",   icon: ClipboardCheck  },
-  approved:             { label: "Disetujui",            variant: "default",     icon: CheckCircle     },
-  rejected:             { label: "Ditolak",              variant: "destructive", icon: XCircle         },
-  revision_requested:   { label: "Perlu Revisi",         variant: "outline",     icon: Edit            },
-  diserahkan:           { label: "Diserahkan",           variant: "secondary",   icon: CheckCircle     },
+  pending_verification: { label: "Menunggu Verifikasi", variant: "warning",     icon: Clock           },
+  verified:             { label: "Terverifikasi",        variant: "info",        icon: ClipboardCheck  },
+  approved:             { label: "Disetujui",            variant: "success",     icon: CheckCircle     },
+  rejected:             { label: "Ditolak",              variant: "danger",      icon: XCircle         },
+  revision_requested:   { label: "Perlu Revisi",         variant: "warning",     icon: Edit            },
+  diserahkan:           { label: "Diserahkan",           variant: "success",     icon: CheckCircle     },
 };
 
 interface DailyRequestRow extends Request {

@@ -17,6 +17,16 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        success:
+          "bg-emerald-500/15 text-emerald-700 border border-emerald-500/25 [a&]:hover:bg-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-400",
+        warning:
+          "bg-amber-500/15 text-amber-700 border border-amber-500/25 [a&]:hover:bg-amber-500/25 dark:bg-amber-500/15 dark:text-amber-400",
+        info:
+          "bg-blue-500/15 text-blue-700 border border-blue-500/25 [a&]:hover:bg-blue-500/25 dark:bg-blue-500/15 dark:text-blue-400",
+        purple:
+          "bg-violet-500/15 text-violet-700 border border-violet-500/25 [a&]:hover:bg-violet-500/25 dark:bg-violet-500/15 dark:text-violet-400",
+        danger:
+          "bg-red-500/15 text-red-700 border border-red-500/25 [a&]:hover:bg-red-500/25 dark:bg-red-500/15 dark:text-red-400",
       },
     },
     defaultVariants: {

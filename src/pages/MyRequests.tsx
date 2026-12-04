@@ -10,15 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import RequestDetailSheet from "../components/RequestDetailSheet";
 
-type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<string, { label: string; variant: StatusVariant }> = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "outline"      },
-  verified:             { label: "Terverifikasi",        variant: "secondary"    },
-  approved:             { label: "Disetujui",            variant: "default"      },
-  rejected:             { label: "Ditolak",              variant: "destructive"  },
-  revision_requested:   { label: "Perlu Revisi",         variant: "outline"      },
-  diserahkan:           { label: "Diserahkan",           variant: "secondary"    },
+  pending_verification: { label: "Menunggu Verifikasi", variant: "warning"  },
+  verified:             { label: "Terverifikasi",        variant: "info"     },
+  approved:             { label: "Disetujui",            variant: "success"  },
+  rejected:             { label: "Ditolak",              variant: "danger"   },
+  revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
+  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {
@@ -37,7 +37,7 @@ export default function MyRequests() {
   const loadData = async () => {
     try {
       const all = await db.requests.where("requester_id").equals(user!.id).toArray();
-      all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      all.sort((a: { created_at: string | number | Date; }, b: { created_at: string | number | Date; }) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setRequests(all || []);
     } catch (err) {
       console.error("Gagal memuat permintaan saya:", err);
