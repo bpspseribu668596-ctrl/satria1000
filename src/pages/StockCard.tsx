@@ -467,7 +467,7 @@ export default function StockCard() {
   const handlePrint = () => window.print();
 
   return (
-    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4 p-4 md:p-5">
       <Card className="print:hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

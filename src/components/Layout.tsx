@@ -263,7 +263,7 @@ export default function Layout() {
             </span>
           </header>
 
-          <main className="flex-1 p-4 lg:p-8">
+          <main className="flex-1">
             <Outlet />
           </main>
         </div>

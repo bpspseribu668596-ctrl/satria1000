@@ -59,7 +59,7 @@ export default function TransferKeluarPage() {
   );
 
   return (
-    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">

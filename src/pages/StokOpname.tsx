@@ -423,7 +423,7 @@ export default function StokOpnamePage() {
   ).length;
 
   return (
-    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="print:hidden space-y-6">
         {/* Heading */}

@@ -274,7 +274,7 @@ export default function NewRequest() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Buat Permintaan ATK</h1>
