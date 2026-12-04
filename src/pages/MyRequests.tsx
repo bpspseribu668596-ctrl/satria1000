@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { db, type Request } from "../lib/db";
+import { db, type Request, type User } from "../lib/db";
 import { FileText, Plus, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,16 +31,31 @@ function formatDate(value?: string | null) {
 export default function MyRequests() {
   const { user } = useAuth();
   const [requests, setRequests] = useState<Request[]>([]);
+  const [requesterNames, setRequesterNames] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
+  const isAdmin = user?.role?.includes("admin");
+
   const loadData = async () => {
     try {
-      const all = await db.requests.where("requester_id").equals(user!.id).toArray();
+      let all: Request[];
+      if (isAdmin) {
+        all = await db.requests.toArray();
+      } else {
+        all = await db.requests.where("requester_id").equals(user!.id).toArray();
+      }
       all.sort((a: { created_at: string | number | Date; }, b: { created_at: string | number | Date; }) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setRequests(all || []);
+
+      if (isAdmin) {
+        const users = await db.users.toArray() as User[];
+        const nameMap: Record<number, string> = {};
+        for (const u of users) if (u.id) nameMap[u.id] = u.name;
+        setRequesterNames(nameMap);
+      }
     } catch (err) {
-      console.error("Gagal memuat permintaan saya:", err);
+      console.error("Gagal memuat permintaan:", err);
     } finally {
       setLoading(false);
     }
@@ -61,9 +76,11 @@ export default function MyRequests() {
       {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Permintaan ATK Saya</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {isAdmin ? "Semua Permintaan ATK" : "Permintaan ATK Saya"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Daftar seluruh permintaan ATK yang telah Anda buat.
+            {isAdmin ? "Daftar seluruh permintaan ATK dari semua pengguna." : "Daftar seluruh permintaan ATK yang telah Anda buat."}
           </p>
         </div>
         <Button asChild>
@@ -115,6 +132,7 @@ export default function MyRequests() {
                         <p className="text-xs text-muted-foreground">
                           {req.items?.length ?? 0} item · Dok: {formatDate(req.document_date || req.submission_date)}
                           {req.book_date && ` · Buku: ${formatDate(req.book_date)}`}
+                          {isAdmin && ` · ${req.requester_id ? (requesterNames[req.requester_id] ?? "-") : "-"}`}
                         </p>
                       </div>
                     </div>
