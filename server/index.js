@@ -362,7 +362,7 @@ app.post(["/api/login", "/login"], async (req, res) => {
     // TODO: In the future, we will use bcrypt here:
     // await bcrypt.compare(password, user.password_hash);
 
-    if (!isValid) return res.status(401).json({ error: "Password salah. (Petunjuk: jika akun admin baru, coba 'admin123')" });
+    if (!isValid) return res.status(401).json({ error: "Username atau password salah." });
 
     // Parse role safely
     let role = user.role;

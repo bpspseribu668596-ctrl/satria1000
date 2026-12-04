@@ -1,33 +1,47 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect } from "react";
-import {
-  db,
-  type ATKRequest,
-  type ATKRequestItem,
-} from "../lib/db";
+import { db, type ATKRequest, type ATKRequestItem } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import {
   FileText,
   Plus,
+  ArrowUpRight,
   Clock,
   CheckCircle,
   XCircle,
-  Trash2,
   ClipboardCheck,
   Edit,
+  Trash2,
 } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Separator } from "@/components/ui/separator";
 import ATKRequestDetailSheet from "../components/ATKRequestDetailSheet";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
   requester_name: string;
+}
+
+type StatusVariant = "default" | "secondary" | "destructive" | "outline";
+
+const statusConfig: Record<string, { label: string; variant: StatusVariant; icon: React.ElementType }> = {
+  pending:  { label: "Menunggu Pemeriksaan",          variant: "outline",     icon: Clock          },
+  revision: { label: "Perlu Revisi",                  variant: "outline",     icon: Edit           },
+  verified: { label: "Menunggu Kasubbag",             variant: "secondary",   icon: ClipboardCheck },
+  approved: { label: "Disetujui",                     variant: "default",     icon: CheckCircle    },
+  rejected: { label: "Ditolak",                       variant: "destructive", icon: XCircle        },
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "-";
+  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export default function ATKRequests() {
@@ -36,46 +50,23 @@ export default function ATKRequests() {
   const { dialogState, closeDialog, alert, confirm } = useDialog();
   const [requests, setRequests] = useState<RequestWithItems[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<
-    "all" | "pending" | "verified" | "approved" | "rejected" | "revision"
-  >("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const loadRequests = async () => {
     try {
-      // Setiap user hanya melihat permohonan miliknya sendiri
       let requestData: ATKRequest[];
-
       if (user?.role?.includes("admin")) {
-        // Admin tetap bisa melihat semua permohonan
-        requestData = await db.atk_requests
-          .orderBy("created_at")
-          .reverse()
-          .toArray();
+        requestData = await db.atk_requests.orderBy("created_at").reverse().toArray();
       } else {
-        // Semua role (user, operator, kasubbag) hanya melihat permohonan sendiri
-        requestData = await db.atk_requests
-          .where("requester_id")
-          .equals(user?.id || 0)
-          .toArray();
+        requestData = await db.atk_requests.where("requester_id").equals(user?.id || 0).toArray();
         requestData.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       }
 
-      // Load items and requester name for each request
       const withDetails = await Promise.all(
         requestData.map(async (request: ATKRequest) => {
-          const items = await db.atk_request_items
-            .where("request_id")
-            .equals(request.id!)
-            .toArray();
-
+          const items = await db.atk_request_items.where("request_id").equals(request.id!).toArray();
           const requester = await db.users.get(request.requester_id);
-
-          return {
-            ...request,
-            items,
-            requester_name: requester?.name || "Unknown",
-          };
+          return { ...request, items, requester_name: requester?.name || "Unknown" };
         }),
       );
 
@@ -87,18 +78,11 @@ export default function ATKRequests() {
     }
   };
 
-    useEffect(() => {
-    loadRequests();
-  }, []);
-
-  const filteredRequests = requests.filter((req) => {
-    if (filter === "all") return true;
-    return req.status === filter;
-  });
+  useEffect(() => { loadRequests(); }, []);
 
   const handleDelete = async (e: React.MouseEvent, request: RequestWithItems) => {
     e.stopPropagation();
-    const ok = await confirm(`Yakin ingin menghapus request ${request.document_number}?`, { destructive: true, confirmLabel: "Ya, Hapus" });
+    const ok = await confirm(`Yakin ingin menghapus ${request.document_number}?`, { destructive: true, confirmLabel: "Ya, Hapus" });
     if (!ok) return;
     try {
       await db.atk_request_items.where("request_id").equals(request.id!).delete();
@@ -107,20 +91,6 @@ export default function ATKRequests() {
     } catch (err) {
       await alert("Gagal menghapus: " + (err as Error).message);
     }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
-      pending:  { label: "Menunggu Pemeriksaan", variant: "outline",     icon: Clock          },
-      revision: { label: "Perlu Revisi",          variant: "outline",     icon: Edit           },
-      verified: { label: "Menunggu Kasubbag",     variant: "secondary",   icon: ClipboardCheck },
-      approved: { label: "Disetujui",              variant: "default",     icon: CheckCircle    },
-      rejected: { label: "Ditolak",               variant: "destructive", icon: XCircle        },
-    };
-    const cfg = map[status];
-    if (!cfg) return <Badge variant="outline">{status}</Badge>;
-    const Icon = cfg.icon;
-    return <Badge variant={cfg.variant} className="gap-1"><Icon className="h-3 w-3" />{cfg.label}</Badge>;
   };
 
   if (loading) {
@@ -135,91 +105,90 @@ export default function ATKRequests() {
     <div className="flex-1 space-y-4 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
 
+      {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">
             {user?.role?.includes("admin") ? "Semua Permohonan Pengadaan ATK" : "Permohonan Pengadaan ATK Saya"}
           </h1>
-          <p className="text-sm text-muted-foreground">Daftar permohonan pengadaan barang ATK baru.</p>
+          <p className="text-sm text-muted-foreground">
+            Daftar permohonan pengadaan barang ATK baru.
+          </p>
         </div>
         <Button onClick={() => navigate("/app/atk-requests/new")}>
-          <Plus className="mr-2 h-4 w-4" /> Buat Permohonan
+          <Plus className="mr-2 h-4 w-4" />
+          Buat Permohonan
         </Button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {[
-          { key: "all",      label: "Semua"                },
-          { key: "pending",  label: "Menunggu Pemeriksaan" },
-          { key: "revision", label: "Perlu Revisi"         },
-          { key: "verified", label: "Menunggu Kasubbag"    },
-          { key: "approved", label: "Disetujui"            },
-          { key: "rejected", label: "Ditolak"              },
-        ].map(({ key, label }) => {
-          const count = key === "all" ? requests.length : requests.filter(r => r.status === key).length;
-          return (
-            <Button key={key} size="sm" variant={filter === key ? "default" : "outline"}
-              onClick={() => setFilter(key as typeof filter)} className="gap-2">
-              {label}
-              <Badge variant={filter === key ? "secondary" : "outline"} className="text-[10px] px-1.5 py-0 h-4">{count}</Badge>
-            </Button>
-          );
-        })}
-      </div>
-
-      {/* Table */}
-      <Card>
+      {/* List */}
+      <Card className="flex flex-col">
         <CardHeader>
-          <CardTitle>Daftar Permohonan</CardTitle>
-          <CardDescription>{filteredRequests.length} permohonan ditampilkan</CardDescription>
+          <CardTitle>Riwayat Permohonan</CardTitle>
+          <CardDescription>Klik baris untuk melihat detail permohonan.</CardDescription>
         </CardHeader>
-        <CardContent className="px-0 pb-0">
-          {filteredRequests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
+        <CardContent className="px-0 pb-2">
+          {requests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
               <div className="mb-3 rounded-full bg-muted p-3">
                 <FileText className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="text-sm font-medium">Tidak ada permohonan</p>
-              <p className="mt-1 text-xs text-muted-foreground">Klik "Buat Permohonan" untuk membuat permohonan baru.</p>
+              <p className="text-sm font-medium">Belum ada permohonan</p>
+              <p className="mt-1 text-xs text-muted-foreground mb-4">
+                Permohonan pengadaan ATK yang Anda buat akan ditampilkan di sini.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => navigate("/app/atk-requests/new")}>
+                Buat permohonan pertama
+              </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No Request</TableHead>
-                  {user?.role?.includes("admin") && <TableHead>Pemohon</TableHead>}
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead className="text-right">Item</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="w-[80px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRequests.map((request) => (
-                  <TableRow
-                    key={request.id}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedId(request.id!)}
+            requests.map((req, index) => {
+              const config = statusConfig[req.status];
+              const canDelete = req.status === "pending" &&
+                (req.requester_id === user?.id || user?.role?.includes("admin"));
+              return (
+                <div key={req.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(req.id!)}
+                    className="w-full flex items-center justify-between gap-3 px-6 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <TableCell className="font-medium">{request.document_number}</TableCell>
-                    {user?.role?.includes("admin") && <TableCell className="text-muted-foreground">{request.requester_name}</TableCell>}
-                    <TableCell className="text-muted-foreground text-sm">{new Date(request.created_at).toLocaleDateString("id-ID")}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">{request.items.length} item</TableCell>
-                    <TableCell className="text-center">{getStatusBadge(request.status)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-center gap-1">
-                        {(request.status === "pending" && (request.requester_id === user?.id || user?.role?.includes("admin"))) && (
-                          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(e, request)} title="Hapus">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                      <div className="min-w-0 space-y-1">
+                        <p className="truncate text-sm font-medium">
+                          {req.document_number || `Permohonan #${req.id}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {req.items.length} item · {formatDate(req.created_at)}
+                          {user?.role?.includes("admin") && ` · ${req.requester_name}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge variant={config?.variant ?? "outline"} className="gap-1">
+                        {config?.label ?? req.status}
+                      </Badge>
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleDelete(e, req)}
+                          className="p-1 rounded hover:bg-destructive/10 text-destructive transition-colors"
+                          title="Hapus"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
+                      )}
+                    </div>
+                  </button>
+                  {index < requests.length - 1 && <Separator />}
+                </div>
+              );
+            })
           )}
         </CardContent>
       </Card>
