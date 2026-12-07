@@ -4,7 +4,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { db, type TransferMasuk, type TransferMasukItem, type Settings, type ATKItem } from "../lib/db";
 import { ArrowLeft, FileText, Calendar, Home, Eye, X, Pencil, Check, Upload, Printer, Plus, Trash2, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { Button } from "@/components/ui/button";
 
 interface EditableTransferItem extends Omit<TransferMasukItem, "id" | "transfer_id"> {
   id?: number;

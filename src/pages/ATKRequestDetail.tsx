@@ -4,7 +4,6 @@ import {
   db,
   type ATKRequest,
   type ATKRequestItem,
-  type Settings,
 } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -21,9 +20,6 @@ import {
 import { UNIT_OPTIONS } from "../lib/units";
 import Dialog from "../components/Dialog";
 import { useDialog } from "../hooks/useDialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -45,7 +41,6 @@ export default function ATKRequestDetail() {
   const [estimatedReadyDate, setEstimatedReadyDate] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
   const [processing, setProcessing] = useState(false);
-  const [settings, setSettings] = useState<Settings | null>(null);
 
   // State editable Kasubbag
   const [editReason, setEditReason] = useState("");
@@ -54,7 +49,6 @@ export default function ATKRequestDetail() {
 
   useEffect(() => {
     loadRequest();
-    db.settings.get(1).then((s: Settings | undefined) => setSettings(s || null));
   }, [id]);
 
   const loadRequest = async () => {

@@ -3,6 +3,7 @@ const mysql = require("mysql2/promise");
 const cors = require("cors");
 const path = require("path");
 const dotenv = require("dotenv");
+const jwt = require("jsonwebtoken");
 
 dotenv.config({ path: path.join(__dirname, ".env") });
 
@@ -25,6 +26,34 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
 });
+
+// --- AUTENTIKASI JWT ---
+const JWT_SECRET = process.env.JWT_SECRET || "satria_dev_secret_ganti_di_env";
+const TOKEN_EXPIRES = "12h";
+
+function signToken(user, role) {
+  return jwt.sign({ id: user.id, username: user.username, role }, JWT_SECRET, {
+    expiresIn: TOKEN_EXPIRES,
+  });
+}
+
+// Middleware: semua route setelah ini wajib membawa header
+// "Authorization: Bearer <token>" yang diterbitkan saat login.
+function requireAuth(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) {
+    return res.status(401).json({ error: "Tidak terautentikasi. Silakan login." });
+  }
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch (err) {
+    return res
+      .status(401)
+      .json({ error: "Sesi tidak valid atau kedaluwarsa. Silakan login kembali." });
+  }
+}
 
 // --- DATABASE INITIALIZATION ---
 async function initializeDatabase() {
@@ -382,16 +411,21 @@ app.post(["/api/login", "/login"], async (req, res) => {
       created_at: user.created_at,
     };
 
-    res.json({ user: authUser });
+    // Terbitkan token JWT — dipakai client untuk semua request berikutnya
+    const token = signToken(user, role);
+
+    res.json({ user: authUser, token });
   } catch (error) {
     console.error("Login Error:", error);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// --- CHANGE PASSWORD ROUTE ---
-app.post(["/api/auth/change-password", "/auth/change-password"], async (req, res) => {
-  const { userId, oldPassword, newPassword } = req.body;
+// --- CHANGE PASSWORD ROUTE (wajib token, user diambil dari token) ---
+app.post(["/api/auth/change-password", "/auth/change-password"], requireAuth, async (req, res) => {
+  // Identitas diambil dari token — tidak bisa mengubah password orang lain
+  const userId = req.user.id;
+  const { oldPassword, newPassword } = req.body;
   try {
     const [users] = await pool.query("SELECT * FROM users WHERE id = ?", [userId]);
     if (users.length === 0) return res.status(404).json({ error: "User tidak ditemukan" });
@@ -419,7 +453,117 @@ app.post(["/api/auth/change-password", "/auth/change-password"], async (req, res
 });
 
 
-// --- GENERIC CRUD ROUTES ---
+// --- ENDPOINT PUBLIK (tanpa login) ---
+// Dipakai halaman verifikasi QR code (/verify/request/:id dan /verify/stock-card/:id).
+// Hanya mengembalikan data yang perlu ditampilkan — kolom sensitif (password_hash,
+// signature, dll.) tidak diikutsertakan.
+
+// Verifikasi dokumen permintaan ATK
+app.get(["/api/public/verify/request/:id", "/public/verify/request/:id"], async (req, res) => {
+  try {
+    const id = req.params.id;
+    if (!/^\d+$/.test(id)) return res.status(400).json({ error: "ID tidak valid" });
+
+    const [[request]] = await pool.query(
+      `SELECT id, document_number, requester_id, items, status,
+              submission_date, document_date, book_date,
+              submission_location, fungsi_bagian,
+              requester_notes, verifier_id, verification_date, verification_notes,
+              supervisor_id, approval_date, approval_notes,
+              rejection_reason, delivered_by, delivered_at, created_at
+       FROM requests WHERE id = ?`,
+      [id]
+    );
+    if (!request) return res.status(404).json({ error: "Dokumen tidak ditemukan" });
+
+    // Parse items JSON
+    if (request.items && typeof request.items === "string") {
+      try { request.items = JSON.parse(request.items); } catch {}
+    }
+
+    // Data user yang dibutuhkan halaman verifikasi (nama + nip saja, tanpa password/signature)
+    const [users] = await pool.query(
+      "SELECT id, nip, name, bagian FROM users"
+    );
+
+    // Settings organisasi
+    const [[settings]] = await pool.query("SELECT * FROM settings WHERE id = 1");
+
+    res.json({ request, users: users || [], settings: settings || null });
+  } catch (err) {
+    console.error("Public verify request error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Verifikasi kartu kendali stok (FIFO)
+app.get(["/api/public/verify/stock-card/:itemId", "/public/verify/stock-card/:itemId"], async (req, res) => {
+  try {
+    const itemId = req.params.itemId;
+    if (!/^\d+$/.test(itemId)) return res.status(400).json({ error: "ID tidak valid" });
+
+    const [[item]] = await pool.query(
+      "SELECT id, item_code, name, unit FROM atk_items WHERE id = ?",
+      [itemId]
+    );
+    if (!item) return res.status(404).json({ error: "Barang tidak ditemukan" });
+
+    const [[settings]] = await pool.query("SELECT * FROM settings WHERE id = 1");
+
+    const [initial_balances] = await pool.query("SELECT * FROM initial_balances");
+    const [purchases] = await pool.query(
+      "SELECT id, document_number, purchase_date, document_date, book_date FROM purchases"
+    );
+    const [purchase_items] = await pool.query("SELECT * FROM purchase_items");
+    const [atk_requests] = await pool.query(
+      "SELECT id, document_number, requester_id, status, created_at FROM atk_requests WHERE status = 'approved'"
+    );
+    const [atk_request_items] = await pool.query("SELECT * FROM atk_request_items");
+    const [requests] = await pool.query(
+      `SELECT id, document_number, requester_id, items, status,
+              submission_date, document_date, book_date, fungsi_bagian, created_at
+       FROM requests WHERE status = 'approved'`
+    );
+    const [transfer_masuk] = await pool.query(
+      "SELECT id, document_number, transfer_date, document_date, book_date, source_satker FROM transfer_masuk"
+    );
+    const [transfer_masuk_items] = await pool.query("SELECT * FROM transfer_masuk_items");
+    const [transfer_keluar] = await pool.query(
+      "SELECT id, document_number, transfer_date, document_date, book_date, destination_satker FROM transfer_keluar"
+    );
+    const [transfer_keluar_items] = await pool.query("SELECT * FROM transfer_keluar_items");
+    const [users] = await pool.query("SELECT id, name, bagian FROM users");
+
+    // Parse items JSON untuk requests
+    requests.forEach(r => {
+      if (r.items && typeof r.items === "string") {
+        try { r.items = JSON.parse(r.items); } catch {}
+      }
+    });
+
+    res.json({
+      item,
+      settings: settings || null,
+      initial_balances,
+      purchases,
+      purchase_items,
+      atk_requests,
+      atk_request_items,
+      requests,
+      transfer_masuk,
+      transfer_masuk_items,
+      transfer_keluar,
+      transfer_keluar_items,
+      users,
+    });
+  } catch (err) {
+    console.error("Public verify stock-card error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// --- GENERIC CRUD ROUTES (wajib login) ---
+app.use(requireAuth);
 
 // GET All
 app.get(["/api/:table", "/:table"], async (req, res) => {

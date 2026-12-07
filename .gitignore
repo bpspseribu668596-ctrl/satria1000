@@ -1,6 +1,8 @@
 node_modules
-
+dist
+.env
 /server/.env
+/server/.env.docker
 teknis.m4a
 teknis2.m4a
 /.kiro

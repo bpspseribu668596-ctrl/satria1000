@@ -418,7 +418,6 @@ export default function StokOpnamePage() {
     );
   }
 
-  const totalDifference = stockItems.reduce((sum, i) => sum + i.difference, 0);
   const itemsWithDifference = stockItems.filter(
     (i) => i.difference !== 0,
   ).length;

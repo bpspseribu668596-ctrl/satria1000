@@ -26,11 +26,47 @@ export interface TransferKeluarItem { id?: number; transfer_id: number; item_nam
 
 
 const getApiBaseUrl = () => {
-    // If running in development (localhost UI), hit the local Node process (port 5000)
-    // If running in production (satria.bps.go.id), use relative /api
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    return isLocalhost ? 'http://localhost:5000/api' : '/api';
+    // Mode development (vite dev server) -> Node lokal di port 5000.
+    // Hasil build (Docker/nginx/cPanel) -> path relatif /api yang
+    // di-proxy reverse proxy ke backend, apa pun hostname/port-nya.
+    return import.meta.env.DEV ? 'http://localhost:5000/api' : '/api';
 };
+
+// Ambil token JWT dari session (disimpan AuthContext saat login)
+function getAuthToken(): string | null {
+    try {
+        const session = JSON.parse(localStorage.getItem('atk_session') || 'null');
+        return session?.token || null;
+    } catch {
+        return null;
+    }
+}
+
+// Header standar untuk request API, menyertakan token bila ada
+function getAuthHeaders(): Record<string, string> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const token = getAuthToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    return headers;
+}
+
+// Fetch generik ke API dengan base URL + token otomatis.
+// Dipakai ApiTable maupun halaman verifikasi publik (tanpa token).
+export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+    const res = await fetch(`${getApiBaseUrl()}${path}`, {
+        ...options,
+        headers: { ...getAuthHeaders(), ...(options.headers as Record<string, string> | undefined) },
+    });
+
+    // Token hilang/kedaluwarsa -> paksa logout agar tidak ada UI setengah rusak
+    if (res.status === 401 && !path.startsWith('/public/')) {
+        localStorage.removeItem('atk_session');
+        if (!window.location.pathname.startsWith('/login')) {
+            window.location.href = '/login';
+        }
+    }
+    return res;
+}
 
 class ApiTable<T> {
   tableName: string;
@@ -39,7 +75,7 @@ class ApiTable<T> {
   }
 
   async toArray(): Promise<T[]> {
-    const res = await fetch(`${getApiBaseUrl()}/${this.tableName}`);
+    const res = await apiFetch(`/${this.tableName}`, { headers: getAuthHeaders() });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `Server error: ${res.status}`);
@@ -48,7 +84,7 @@ class ApiTable<T> {
   }
 
   async get(id: number): Promise<T | undefined> {
-    const res = await fetch(`${getApiBaseUrl()}/${this.tableName}/${id}`);
+    const res = await apiFetch(`/${this.tableName}/${id}`, { headers: getAuthHeaders() });
     if (res.status === 404) return undefined;
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -58,9 +94,9 @@ class ApiTable<T> {
   }
 
   async add(item: T): Promise<number> {
-    const res = await fetch(`${getApiBaseUrl()}/${this.tableName}`, {
+    const res = await apiFetch(`/${this.tableName}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(item)
     });
     
@@ -83,9 +119,9 @@ class ApiTable<T> {
   }
 
   async update(id: number, changes: Partial<T>): Promise<number> {
-    const res = await fetch(`${getApiBaseUrl()}/${this.tableName}/${id}`, {
+    const res = await apiFetch(`/${this.tableName}/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(changes)
     });
     
@@ -108,9 +144,9 @@ class ApiTable<T> {
   }
 
   async bulkAdd(items: T[]): Promise<number> {
-    const res = await fetch(`${getApiBaseUrl()}/${this.tableName}/bulk`, {
+    const res = await apiFetch(`/${this.tableName}/bulk`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(items)
     });
     
@@ -133,8 +169,9 @@ class ApiTable<T> {
   }
 
   async delete(id: number): Promise<void> {
-    await fetch(`${getApiBaseUrl()}/${this.tableName}/${id}`, {
-      method: 'DELETE'
+    await apiFetch(`/${this.tableName}/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
     });
   }
 

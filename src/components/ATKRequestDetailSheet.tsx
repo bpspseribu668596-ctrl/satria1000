@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { db, type ATKRequest, type ATKRequestItem, type Settings } from "../lib/db";
+import { db, type ATKRequest, type ATKRequestItem } from "../lib/db";
 import {
   X,
   FileText,
@@ -9,12 +9,8 @@ import {
   Clock,
   Edit,
   ClipboardCheck,
-  ShieldCheck,
-  ExternalLink,
-  Link as LinkIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -50,7 +46,6 @@ interface Props {
 
 export default function ATKRequestDetailSheet({ requestId, onClose }: Props) {
   const [request, setRequest] = useState<RequestWithItems | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -62,9 +57,8 @@ export default function ATKRequestDetailSheet({ requestId, onClose }: Props) {
     Promise.all([
       db.atk_requests.get(requestId),
       db.atk_request_items.where("request_id").equals(requestId).toArray(),
-      db.settings.get(1),
     ])
-      .then(async ([req, items, sett]) => {
+      .then(async ([req, items]) => {
         if (!req) { setRequest(null); return; }
         const [requester, operatorUser, reviewerUser] = await Promise.all([
           db.users.get(req.requester_id),
@@ -78,7 +72,6 @@ export default function ATKRequestDetailSheet({ requestId, onClose }: Props) {
           operator_name:  operatorUser?.name,
           reviewer_name:  reviewerUser?.name,
         });
-        setSettings(sett ?? null);
       })
       .catch(console.error)
       .finally(() => setLoading(false));

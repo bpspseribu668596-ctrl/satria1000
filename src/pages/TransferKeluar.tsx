@@ -22,7 +22,7 @@ const formatCurrency = (num: number) =>
 
 export default function TransferKeluarPage() {
   const navigate = useNavigate();
-  const { dialogState, closeDialog, alert, confirm } = useDialog();
+  const { dialogState, closeDialog, confirm } = useDialog();
   const [transfers, setTransfers] = useState<TransferWithItems[]>([]);
   const [loading, setLoading] = useState(true);
 

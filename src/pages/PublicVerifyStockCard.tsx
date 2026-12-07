@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import {
-  db,
+  apiFetch,
   type ATKItem,
   type Settings,
   type InitialBalance,
@@ -24,8 +24,6 @@ import {
 } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
 import { processFifoTransactions, type RawStockTx, type CalculatedStockTx as StockTransaction } from "../lib/stockCalculations";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 
 type RawStockTransaction = RawStockTx;
 
@@ -56,12 +54,16 @@ export default function PublicVerifyStockCard() {
 
     setLoading(true);
     try {
-      const idNum = parseInt(effectiveItemId);
-      const [fetchedItem, sett] = await Promise.all([
-        db.atk_items.get(idNum),
-        db.settings.get(1),
-      ]);
+      // Endpoint publik khusus verifikasi (tanpa login) — hanya data
+      // yang diperlukan untuk menghitung kartu kendali, tanpa kolom sensitif.
+      const res = await apiFetch(`/public/verify/stock-card/${effectiveItemId}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Server error: ${res.status}`);
+      }
+      const data = await res.json();
 
+      const fetchedItem: ATKItem | null = data.item;
       if (!fetchedItem) {
         setError("Data kartu kendali barang tidak ditemukan dalam sistem SI-ISMED.");
         setLoading(false);
@@ -69,10 +71,10 @@ export default function PublicVerifyStockCard() {
       }
 
       setItem(fetchedItem);
-      setSettings(sett || null);
+      setSettings(data.settings || null);
 
       // Hitung kartu stok FIFO identik dengan modul StockCard
-      await calculateStock(fetchedItem, dateFromParam, dateToParam);
+      await calculateStock(fetchedItem, dateFromParam, dateToParam, data);
     } catch (err) {
       setError("Gagal memuat data verifikasi kartu kendali: " + (err as Error).message);
     } finally {
@@ -83,12 +85,12 @@ export default function PublicVerifyStockCard() {
   const calculateStock = async (
     targetItem: ATKItem,
     dateFrom: string,
-    dateTo: string
+    dateTo: string,
+    data: any
   ) => {
     const year = dateFrom ? parseInt(dateFrom.split("-")[0]) : new Date().getFullYear();
 
-    const allBalances = await db.initial_balances.toArray();
-    const initialBalance = allBalances.find(
+    const initialBalance = (data.initial_balances || []).find(
       (b: InitialBalance) => b.item_name === targetItem.name && b.year === year
     );
 
@@ -103,18 +105,18 @@ export default function PublicVerifyStockCard() {
       tKeluarItems,
       tKeluarHeaders,
       users,
-    ] = await Promise.all([
-      db.purchases.toArray(),
-      db.purchase_items.toArray(),
-      db.atk_requests.where("status").equals("approved").toArray(),
-      db.atk_request_items.toArray(),
-      db.requests.where("status").equals("approved").toArray(),
-      db.transfer_masuk_items.toArray(),
-      db.transfer_masuk.toArray(),
-      db.transfer_keluar_items.toArray(),
-      db.transfer_keluar.toArray(),
-      db.users.toArray(),
-    ]);
+    ] = [
+      data.purchases || [],
+      data.purchase_items || [],
+      data.atk_requests || [],
+      data.atk_request_items || [],
+      data.requests || [],
+      data.transfer_masuk_items || [],
+      data.transfer_masuk || [],
+      data.transfer_keluar_items || [],
+      data.transfer_keluar || [],
+      data.users || [],
+    ];
 
     const allTx: RawStockTransaction[] = [];
 

@@ -34,7 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session) {
       try {
         const parsed = JSON.parse(session);
-        setUser(parsed.user);
+        // Session lama (sebelum ada token JWT) tidak valid — paksa login ulang
+        if (parsed?.user && !parsed.token) {
+          localStorage.removeItem(SESSION_KEY);
+        } else {
+          setUser(parsed.user);
+        }
       } catch {
         localStorage.removeItem(SESSION_KEY);
       }
@@ -46,8 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     username: string,
     password: string,
   ): Promise<AuthUser> => {
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const API_BASE_URL = isLocalhost ? 'http://localhost:5000/api' : '/api';
+    // Hasil build selalu di-serve di belakang reverse proxy (nginx/cPanel)
+    // yang mengarahkan /api ke backend; hanya dev server Vite yang perlu
+    // alamat eksplisit.
+    const API_BASE_URL = import.meta.env.DEV ? 'http://localhost:5000/api' : '/api';
     
     const res = await fetch(`${API_BASE_URL}/login`, {
         method: 'POST',
@@ -59,8 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) throw new Error(data.error || "Gagal login ke server");
 
     const authUser = data.user;
+    const token = data.token;
 
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ user: authUser }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ user: authUser, token }));
     setUser(authUser);
     return authUser;
   };

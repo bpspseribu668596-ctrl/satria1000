@@ -1,0 +1,11 @@
+node_modules
+dist
+server
+.git
+.kiro
+*.m4a
+.env
+README.md
+README_SATKER.md
+TECH_STACK.md
+README_DOCKER.md

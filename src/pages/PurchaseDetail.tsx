@@ -6,8 +6,6 @@ import { ArrowLeft, Calendar, Store, FileText, DollarSign, Eye, Printer, X, Penc
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface PurchaseWithItems extends Purchase {
   items: PurchaseItem[];

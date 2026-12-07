@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { db, type Request, type Settings, type User } from "../lib/db";
+import { apiFetch, type Request, type Settings, type User } from "../lib/db";
 import { CheckCircle2, ShieldCheck, FileText, ArrowRight, ExternalLink } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
-import { Badge } from "@/components/ui/badge";
 
 export default function PublicVerifyRequest() {
   const { id } = useParams<{ id: string }>();
@@ -21,11 +20,17 @@ export default function PublicVerifyRequest() {
     if (!id) return;
     setLoading(true);
     try {
-      const [req, sett, usrs] = await Promise.all([
-        db.requests.get(parseInt(id)),
-        db.settings.get(1),
-        db.users.toArray(),
-      ]);
+      // Endpoint publik khusus verifikasi (tanpa login) — hanya data
+      // yang perlu ditampilkan, tanpa password/signature.
+      const res = await apiFetch(`/public/verify/request/${id}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Server error: ${res.status}`);
+      }
+      const data = await res.json();
+      const req: Request | null = data.request;
+      const sett: Settings | null = data.settings;
+      const usrs: User[] = data.users || [];
 
       if (!req) {
         setError("Dokumen permintaan ATK tidak ditemukan dalam sistem.");

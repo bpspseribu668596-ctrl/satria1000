@@ -1,0 +1,67 @@
+# =====================================================================
+# SI-ISMED (SATRIA) — Docker Compose
+# Semua konfigurasi berada di server/.env.docker
+# (copy dari server/.env.docker.example).
+#
+# Aplikasi diakses dari jaringan lokal lewat port 3102.
+# (Port 3101 dibiarkan bebas untuk aplikasi lain — compose ini hanya
+#  mempublish 3102; port internal 80/5000/3306 berada di dalam jaringan
+#  container dan tidak bentrok dengan port host.)
+# =====================================================================
+
+services:
+  # ---------- Database MySQL (persisten via named volume) ----------
+  db:
+    image: mysql:8.0
+    container_name: satria-db
+    restart: unless-stopped
+    env_file:
+      - ./server/.env.docker
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # $$ = dibaca dari env container, bukan interpolasi compose
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    # Port 3306 TIDAK dipublish ke host — hanya dibutuhkan service "server".
+    # Jika perlu akses dari host (HeidiSQL/DBeaver), uncomment dan ganti
+    # port host agar tidak bentrok dengan MySQL lokal:
+    # ports:
+    #   - "3322:3306"
+
+  # ---------- Backend API (Express) ----------
+  server:
+    build: ./server
+    container_name: satria-server
+    restart: unless-stopped
+    env_file:
+      - ./server/.env.docker
+    # Nilai yang bersifat topologi Docker (bukan rahasia) — sengaja
+    # ditetapkan di compose agar tidak salah isi di .env.docker:
+    environment:
+      PORT: 5000
+      DB_HOST: db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    # Port 5000 TIDAK dipublish ke host — diakses via nginx frontend.
+
+  # ---------- Frontend (nginx: static + reverse proxy /api) ----------
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: satria-frontend
+    restart: unless-stopped
+    ports:
+      - "3102:80"   # <-- satu-satunya port host yang dipakai
+    depends_on:
+      - server
+
+volumes:
+  mysql_data:
+    name: satria_mysql_data
