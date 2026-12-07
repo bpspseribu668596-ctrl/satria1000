@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { db, type Request } from "../lib/db";
+import { db, type Request, type ATKRequest, type ATKRequestItem, type User } from "../lib/db";
 import {
   ArrowUpRight,
   CheckCircle2,
   Clock3,
-  FileCheck2,
   FileText,
   Plus,
-  ShieldCheck,
   XCircle,
+  ClipboardCheck,
+  ShieldCheck,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 
 type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
+
+interface VerificationDashboardRow extends Request {
+  requester_name: string;
+}
+
+interface ApprovalDashboardRow extends ATKRequest {
+  requester_name: string;
+  item_count: number;
+}
 
 const statusConfig: Record<
   string,
@@ -55,15 +64,45 @@ function formatDate(value?: string | null) {
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const [requests, setRequests] = useState<Request[]>([]);
+  const [verificationRequests, setVerificationRequests] = useState<VerificationDashboardRow[]>([]);
+  const [approvalRequests, setApprovalRequests] = useState<ApprovalDashboardRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
-      const all = await db.requests.orderBy("created_at").reverse().toArray();
+      const [all, allAtkRequests, allAtkItems, users] = await Promise.all([
+        db.requests.orderBy("created_at").reverse().toArray(),
+        db.atk_requests.orderBy("created_at").reverse().toArray(),
+        db.atk_request_items.toArray(),
+        db.users.toArray(),
+      ]);
+
+      const userMap = new Map<number, User>();
+      users.forEach((item: User) => {
+        if (item.id) userMap.set(item.id, item);
+      });
+
       setRequests(all || []);
+      setVerificationRequests(
+        (all || []).map((request: Request) => ({
+          ...request,
+          requester_name: userMap.get(Number(request.requester_id))?.name || "Unknown",
+        })),
+      );
+      setApprovalRequests(
+        (allAtkRequests || []).map((request: ATKRequest) => ({
+          ...request,
+          requester_name: userMap.get(Number(request.requester_id))?.name || "Unknown",
+          item_count: (allAtkItems || []).filter(
+            (item: ATKRequestItem) => item.request_id === request.id,
+          ).length,
+        })),
+      );
     } catch (err) {
       console.error("Dashboard loadData error:", err);
       setRequests([]);
+      setVerificationRequests([]);
+      setApprovalRequests([]);
     } finally {
       setLoading(false);
     }
@@ -82,7 +121,19 @@ export default function Dashboard() {
   const isAdmin = user?.role?.includes("admin") ?? false;
   const isOperator = user?.role?.includes("operator") ?? false;
   const isKasubbag = user?.role?.includes("kasubbag") ?? false;
+  const canVerify = isOperator || isAdmin;
+  const canDecide = isKasubbag || isAdmin;
   const isPrivilegedRole = isAdmin || isOperator || isKasubbag;
+
+  const verificationWaitStatus = canVerify ? "pending_verification" : "verified";
+  const approvalWaitStatus = canDecide ? "verified" : "pending";
+
+  const verificationQueue = verificationRequests.filter(
+    (request) => request.status === verificationWaitStatus,
+  );
+  const approvalQueue = approvalRequests.filter(
+    (request) => request.status === approvalWaitStatus,
+  );
 
   const myRequests = isPrivilegedRole
     ? requests
@@ -101,12 +152,6 @@ export default function Dashboard() {
       .length,
     rejected: myRequests.filter((request) => request.status === "rejected")
       .length,
-    pendingVerify: requests.filter(
-      (request) => request.status === "pending_verification",
-    ).length,
-    pendingApprove: requests.filter(
-      (request) => request.status === "verified",
-    ).length,
   };
 
   const statCards = [
@@ -181,166 +226,138 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         ))}
+
       </div>
 
       {/* Main content */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-7">
-        {/* Recent requests */}
-        <Card className="flex h-full flex-col lg:col-span-4">
+      <div className="grid grid-cols-1 items-stretch gap-4">
+        {/* Data antrian mengikuti Verification.tsx */}
+        <Card className="flex h-[420px] min-h-0 flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
-              <CardTitle>Permintaan Terbaru</CardTitle>
+              <CardTitle>Verifikasi Permintaan ATK</CardTitle>
               <CardDescription>
-                Daftar permintaan barang yang terakhir dibuat.
+                {canVerify
+                  ? "Daftar permintaan ATK yang menunggu verifikasi Operator."
+                  : "Daftar permintaan ATK yang menunggu tindakan Kasubbag."}
               </CardDescription>
             </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="shrink-0"
-              asChild
-            >
-              <Link to="/app/requests">
+            <Button variant="ghost" size="sm" className="shrink-0" asChild>
+              <Link to="/app/verification">
                 Lihat semua
                 <ArrowUpRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </CardHeader>
 
-          <CardContent className="flex-1 px-0 pb-2">
-            {myRequests.length > 0 ? (
+          <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-2">
+            {verificationQueue.length > 0 ? (
               <div>
-                {myRequests.slice(0, 6).map((request, index) => {
-                  const config = statusConfig[request.status];
-
-                  return (
-                    <div key={request.id}>
-                      <Link
-                        to={`/app/request/${request.id}`}
-                        className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                            <FileText className="h-4 w-4 text-muted-foreground" />
-                          </div>
-                          <div className="min-w-0 space-y-1">
-                            <p className="truncate text-sm font-medium">
-                              {request.document_number ||
-                                `Permintaan #${request.id}`}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {request.items?.length ?? 0} item ·{" "}
-                              {formatDate(
-                                request.submission_date || request.created_at,
-                              )}
-                            </p>
-                          </div>
+                {verificationQueue.map((request, index) => (
+                  <div key={request.id}>
+                    <Link
+                      to={`/app/request/${request.id}`}
+                      className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                          <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
                         </div>
-
-                        <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant={config?.variant ?? "outline"}>
-                            {config?.label ?? request.status}
-                          </Badge>
-                          <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
+                        <div className="min-w-0 space-y-1">
+                          <p className="truncate text-sm font-medium">
+                            {request.document_number || `Permintaan #${request.id}`}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {request.requester_name} · {request.items?.length ?? 0} item ·{" "}
+                            {formatDate(request.book_date || request.submission_date || request.created_at)}
+                          </p>
                         </div>
-                      </Link>
-                      {index < Math.min(myRequests.length, 6) - 1 && (
-                        <Separator />
-                      )}
-                    </div>
-                  );
-                })}
+                      </div>
+                      <Badge variant={statusConfig[request.status]?.variant ?? "outline"}>
+                        {statusConfig[request.status]?.label ?? request.status}
+                      </Badge>
+                    </Link>
+                    {index < verificationQueue.length - 1 && <Separator />}
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                <div className="mb-3 rounded-full bg-muted p-3">
-                  <FileText className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <p className="text-sm font-medium">Belum ada permintaan</p>
+              <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+                <ClipboardCheck className="mb-3 h-8 w-8 text-muted-foreground" />
+                <p className="text-sm font-medium">Tidak ada permintaan</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Permintaan barang akan ditampilkan di sini.
+                  Belum ada permintaan yang menunggu proses verifikasi.
                 </p>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Role-based tasks */}
-        <div className="flex h-full flex-col gap-4 lg:col-span-3">
-          {(isOperator || isAdmin) && (
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-muted p-2">
-                    <FileCheck2 className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <div className="space-y-1">
-                    <CardTitle className="text-base">
-                      Menunggu Verifikasi
-                    </CardTitle>
-                    <CardDescription>Tugas Operator</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-3xl font-bold tabular-nums">
-                      {stats.pendingVerify}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Permintaan perlu diverifikasi
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline" asChild>
-                    <Link to="/app/verification">
-                      Buka
-                      <ArrowUpRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+        {/* Data antrian mengikuti Approval.tsx */}
+        <Card className="flex h-[420px] min-h-0 flex-col">
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div className="space-y-1">
+              <CardTitle>Verifikasi Pengadaan ATK</CardTitle>
+              <CardDescription>
+                {canDecide
+                  ? "Daftar permohonan pengadaan yang menunggu keputusan akhir."
+                  : "Daftar permohonan pengadaan yang menunggu pemeriksaan Operator."}
+              </CardDescription>
+            </div>
+            <Button variant="ghost" size="sm" className="shrink-0" asChild>
+              <Link to="/app/approval">
+                Lihat semua
+                <ArrowUpRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
 
-          {(isKasubbag || isAdmin) && (
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-muted p-2">
-                    <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <div className="space-y-1">
-                    <CardTitle className="text-base">
-                      Menunggu Persetujuan
-                    </CardTitle>
-                    <CardDescription>Tugas Kasubbag</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-3xl font-bold tabular-nums">
-                      {stats.pendingApprove}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Permintaan perlu disetujui
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline" asChild>
-                    <Link to="/app/approval">
-                      Buka
-                      <ArrowUpRight className="ml-2 h-4 w-4" />
+          <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-2">
+            {approvalQueue.length > 0 ? (
+              <div>
+                {approvalQueue.map((request, index) => (
+                  <div key={request.id}>
+                    <Link
+                      to={`/app/atk-requests/${request.id}`}
+                      className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                          <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                          <p className="truncate text-sm font-medium">
+                            {request.document_number || `Pengadaan #${request.id}`}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {request.requester_name} · {request.item_count} item ·{" "}
+                            {formatDate(request.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant={request.status === "verified" ? "info" : request.status === "pending" ? "warning" : "outline"}>
+                        {request.status === "verified"
+                          ? "Menunggu Keputusan Kasubbag"
+                          : request.status === "pending"
+                            ? "Menunggu Pemeriksaan Operator"
+                            : request.status}
+                      </Badge>
                     </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-        </div>
+                    {index < approvalQueue.length - 1 && <Separator />}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+                <ShieldCheck className="mb-3 h-8 w-8 text-muted-foreground" />
+                <p className="text-sm font-medium">Tidak ada permohonan</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Belum ada permohonan pengadaan yang menunggu proses.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
