@@ -18,7 +18,6 @@ const statusConfig: Record<string, { label: string; variant: StatusVariant }> = 
   approved:             { label: "Disetujui",            variant: "success"  },
   rejected:             { label: "Ditolak",              variant: "danger"   },
   revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
-  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {

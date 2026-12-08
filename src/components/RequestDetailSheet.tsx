@@ -12,7 +12,6 @@ const statusConfig: Record<string, { label: string; variant: StatusVariant }> = 
   approved:             { label: "Disetujui",            variant: "success"  },
   rejected:             { label: "Ditolak",              variant: "danger"   },
   revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
-  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {
@@ -160,7 +159,6 @@ export default function RequestDetailSheet({ requestId, onClose }: Props) {
                 <Badge variant={cfg?.variant ?? "outline"} className="gap-1.5 px-3.5 py-1.5 text-sm">
                   {request.status === "approved"   && <CheckCircle size={15} />}
                   {request.status === "rejected"   && <XCircle size={15} />}
-                  {request.status === "diserahkan" && <CheckCircle size={15} />}
                   {["pending_verification", "verified"].includes(request.status) && <Clock size={15} />}
                   {request.status === "revision_requested" && <Edit size={15} />}
                   {cfg?.label ?? request.status}

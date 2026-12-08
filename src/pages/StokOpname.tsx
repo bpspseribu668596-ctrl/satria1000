@@ -75,8 +75,8 @@ export default function StokOpnamePage() {
 
     // Get all approved requests from Verifikator/Supervisor workflow
     const approvedRequestsNew = await db.requests
- .where("status")
- .equals("approved")
+      .where("status")
+      .anyOf(["approved","diserahkan"])
       .toArray();
 
     // Get all transfer items

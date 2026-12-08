@@ -353,6 +353,10 @@ async function initializeDatabase() {
     }
     console.log("Role migration check complete.");
 
+    // --- STATUS MIGRATION: alur berakhir di 'approved', status 'diserahkan' dihapus ---
+    await pool.query(`UPDATE requests SET status = 'approved' WHERE status = 'diserahkan'`);
+    console.log("Migrated 'diserahkan' requests to 'approved'.");
+
   } catch (error) {
     console.error("Database initialization error:", error);
   }
@@ -522,7 +526,7 @@ app.get(["/api/public/verify/stock-card/:itemId", "/public/verify/stock-card/:it
     const [requests] = await pool.query(
       `SELECT id, document_number, requester_id, items, status,
               submission_date, document_date, book_date, fungsi_bagian, created_at
-       FROM requests WHERE status = 'approved'`
+       FROM requests WHERE status IN ('approved', 'diserahkan')`
     );
     const [transfer_masuk] = await pool.query(
       "SELECT id, document_number, transfer_date, document_date, book_date, source_satker FROM transfer_masuk"

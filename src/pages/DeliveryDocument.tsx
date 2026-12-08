@@ -11,20 +11,17 @@ export default function DeliveryDocument() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { dialogState, closeDialog, alert, confirm } = useDialog();
+  const { dialogState, closeDialog, alert } = useDialog();
 
   const [request, setRequest] = useState<Request | null>(null);
   const [requester, setRequester] = useState<User | null>(null);
   const [operator, setOperator] = useState<User | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
 
   // Preview TTD baru (ditampilkan di dokumen sebelum disimpan)
   const [previewPenerima, setPreviewPenerima] = useState<string | null>(null);
   const [previewPenyerah, setPreviewPenyerah] = useState<string | null>(null);
-
-  const canDeliver = user?.role?.some(r => ["operator", "admin"].includes(r)) ?? false;
 
   const loadData = async () => {
     if (!id) return;
@@ -56,34 +53,6 @@ export default function DeliveryDocument() {
 
   useEffect(() => { loadData(); }, [id]);
 
-  // Penyerahan hanya mengubah status transaksi. Tanda tangan tetap memakai
-  // data yang sudah tersimpan pada transaksi/profil dan tidak dapat diedit di halaman ini.
-  const handleConfirmDelivery = async () => {
-    if (!request || !user || !canDeliver) return;
-
-    const ok = await confirm(
-      "Konfirmasi penyerahan barang? Stok akan terhitung keluar.",
-      { confirmLabel: "Ya, Serahkan" }
-    );
-    if (!ok) return;
-
-    setActionLoading(true);
-    try {
-      await db.requests.update(request.id!, {
-        status: "diserahkan",
-        delivered_by: user.id,
-        delivered_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-      await loadData();
-      await alert("Barang berhasil dikonfirmasi telah diserahkan.");
-    } catch (err) {
-      await alert("Gagal mengonfirmasi penyerahan: " + (err as Error).message);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   const formatDate = (d?: string | null) => {
     if (!d) return "-";
     try {
@@ -103,7 +72,6 @@ export default function DeliveryDocument() {
 
   if (!request) return null;
 
-  const isDiserahkan = request.status === "diserahkan";
   const logoUrl = settings?.logo_url || "/bpslogo.svg";
   const city = settings?.city || "Kepulauan Seribu";
   const deliveryDate = request.delivered_at || new Date().toISOString();
@@ -223,7 +191,7 @@ export default function DeliveryDocument() {
 
           {/* TANGGAL PENYERAHAN */}
           <p className="text-sm text-right mt-5 mb-8">
-            {city}, {formatDate(isDiserahkan ? deliveryDate : new Date().toISOString())}
+            {city}, {formatDate(deliveryDate)}
           </p>
 
           {/* TANDA TANGAN */}
@@ -275,26 +243,6 @@ export default function DeliveryDocument() {
           </div>
         </div>
       </div>
-
-      {/* STATUS BELUM DISERAHKAN */}
-      {!isDiserahkan && (
-        <div className="print:hidden max-w-[794px] mx-auto mb-8 px-4">
-          <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-center justify-between gap-4">
-            <p className="text-sm text-amber-800">
-              <strong>Belum Diserahkan.</strong> Tanda tangan ditampilkan dari data yang sudah tersimpan. Stok akan terhitung keluar setelah Operator mengonfirmasi penyerahan.
-            </p>
-            {canDeliver && (
-              <button
-                onClick={handleConfirmDelivery}
-                disabled={actionLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 shrink-0 transition-all"
-              >
-                {actionLoading ? "Memproses..." : "Konfirmasi Penyerahan"}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* INFO TANDA TANGAN */}
       <div className="print:hidden max-w-[794px] mx-auto mb-8 px-4">

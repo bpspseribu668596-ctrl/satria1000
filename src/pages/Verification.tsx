@@ -20,7 +20,6 @@ const statusConfig: Record<string, { label: string; variant: StatusVariant; icon
   approved:             { label: "Disetujui",            variant: "success",     icon: CheckCircle     },
   rejected:             { label: "Ditolak",              variant: "danger",      icon: XCircle         },
   revision_requested:   { label: "Perlu Revisi",         variant: "warning",     icon: Edit            },
-  diserahkan:           { label: "Diserahkan",           variant: "success",     icon: CheckCircle     },
 };
 
 interface DailyRequestRow extends Request {

@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
-import { compressSignatureToDataUrl } from "../lib/signatureUtils";
+import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
   CheckCircle,
@@ -45,8 +45,6 @@ export default function RequestDetail() {
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRequesterSigModal, setShowRequesterSigModal] = useState(false);
   const [editRequesterSignature, setEditRequesterSignature] = useState<string | null>(null);
-  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
-  const deliverySigRef = useRef<SignatureCanvas>(null);
 
   // Bank Tanda Tangan Pegawai
   const [signatureBank, setSignatureBank] = useState<Array<{
@@ -130,7 +128,7 @@ export default function RequestDetail() {
       db.purchase_items.toArray(),
       db.atk_requests.where("status").equals("approved").toArray(),
       db.atk_request_items.toArray(),
-      db.requests.where("status").equals("approved").toArray(),
+      db.requests.where("status").anyOf(["approved","diserahkan"]).toArray(),
       db.initial_balances.where("year").equals(new Date().getFullYear()).toArray(),
       db.requests.toArray(),
       db.transfer_masuk_items.toArray(),
@@ -515,46 +513,6 @@ export default function RequestDetail() {
     }
   };
 
-  // Konfirmasi penyerahan barang oleh operator
-  const handleDeliver = async () => {
-    if (!request || !user) return;
-
-    setActionLoading(true);
-    try {
-      let signature: string | null = null;
-
-      if (deliverySigRef.current && !deliverySigRef.current.isEmpty()) {
-        signature = deliverySigRef.current.toDataURL();
-        if (signature.length > 50000) {
-          signature = await compressSignatureToDataUrl(signature);
-        }
-      }
-
-      // Jika kanvas kosong, gunakan TTD verifikator yang sudah tersimpan.
-      signature = signature || request.verifier_signature || user.signature || null;
-
-      if (!signature) {
-        await alert("Tanda tangan belum tersedia. Silakan bubuhkan tanda tangan terlebih dahulu.");
-        return;
-      }
-
-      await db.requests.update(request.id!, {
-        status: "diserahkan",
-        verifier_signature: signature,
-        delivered_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      setShowDeliveryModal(false);
-      await loadData();
-      await alert("Barang berhasil dikonfirmasi telah diserahkan.");
-    } catch (err) {
-      await alert("Gagal mengonfirmasi penyerahan: " + (err as Error).message);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   const saveNewSignatureToState = (sigData: string) => {
     setEditRequesterSignature(sigData);
     if (saveToUserBank) {
@@ -658,25 +616,25 @@ export default function RequestDetail() {
   };
 
   return (
-    <div>
+    <div className="flex-1 space-y-4 p-4 md:p-5 print:p-0">
       <Dialog state={dialogState} onClose={closeDialog} />
       {/* Header - no print */}
-      <div className="flex items-center justify-between mb-6 print:hidden">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-slate-800"
-        >
-          <ArrowLeft size={20} />
-          Kembali
-        </button>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Detail Permintaan ATK</h1>
+          <p className="text-sm text-muted-foreground">
+            {request.document_number || `Permintaan #${request.id}`}
+          </p>
+        </div>
         <div className="flex gap-2">
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-xl font-semibold hover:bg-slate-700"
-          >
-            <Printer size={18} />
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Kembali
+          </Button>
+          <Button onClick={handlePrint}>
+            <Printer className="mr-2 h-4 w-4" />
             Cetak PDF
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -2306,65 +2264,6 @@ export default function RequestDetail() {
                   </label>
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-      {/* ══ MODAL TANDA TANGAN PENYERAHAN ══ */}
-      {showDeliveryModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
-              <div>
-                <h3 className="font-bold text-slate-800">Tanda Tangan Penyerahan</h3>
-                <p className="text-xs text-slate-500">
-                  TTD sebagai Operator penyerah barang kepada pemohon
-                </p>
-              </div>
-              <button onClick={() => setShowDeliveryModal(false)} className="p-2 hover:bg-white rounded-full text-slate-400">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="border-2 border-dashed border-emerald-200 rounded-2xl bg-emerald-50/50 p-2 overflow-hidden">
-                <SignatureCanvas
-                  ref={deliverySigRef}
-                  penColor="#0f172a"
-                  canvasProps={{ className: "w-full h-36 bg-white rounded-xl shadow-inner" }}
-                />
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => deliverySigRef.current?.clear()}
-                  className="text-xs text-red-500 font-bold hover:underline"
-                >
-                  Hapus Coretan
-                </button>
-              </div>
-              <p className="text-xs text-slate-400">
-                Kosongkan jika ingin memakai tanda tangan verifikasi Anda yang sudah tersimpan.
-              </p>
-            </div>
-            <div className="p-5 border-t border-slate-100 flex gap-3">
-              <button
-                onClick={() => setShowDeliveryModal(false)}
-                className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleDeliver}
-                disabled={actionLoading}
-                className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {actionLoading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                ) : (
-                  <CheckCircle size={16} />
-                )}
-                Konfirmasi Penyerahan
-              </button>
             </div>
           </div>
         </div>

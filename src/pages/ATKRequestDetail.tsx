@@ -20,6 +20,7 @@ import {
 import { UNIT_OPTIONS } from "../lib/units";
 import Dialog from "../components/Dialog";
 import { useDialog } from "../hooks/useDialog";
+import { Button } from "@/components/ui/button";
 
 interface RequestWithItems extends ATKRequest {
   items: ATKRequestItem[];
@@ -334,17 +335,22 @@ export default function ATKRequestDetail() {
   const canEditUnitQty = canKasubbagDecide || canEditOnRevision;
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <button onClick={() => navigate("/app/atk-requests")} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">
-          <ArrowLeft size={24} />
-        </button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => navigate("/app/atk-requests")}
+          aria-label="Kembali"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
         <div className="flex-1">
-          <h1 className="text-2xl font-bold text-slate-800">Detail Permohonan ATK</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{request.document_number}</p>
+          <h1 className="text-2xl font-bold tracking-tight">Detail Permohonan ATK</h1>
+          <p className="text-sm text-muted-foreground">{request.document_number}</p>
         </div>
         {statusBadge(request.status)}
       </div>

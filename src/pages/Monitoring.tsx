@@ -30,7 +30,7 @@ export default function Monitoring() {
       const [initialBalances, purchaseItems, approvedRequestsNew, transferMasukItems, transferKeluarItems] = await Promise.all([
         db.initial_balances.where("year").equals(currentYear).toArray(),
         db.purchase_items.toArray(),
-        db.requests.where("status").equals("approved").toArray(),
+        db.requests.where("status").anyOf(["approved","diserahkan"]).toArray(),
         db.transfer_masuk_items.toArray(),
         db.transfer_keluar_items.toArray()
       ]);

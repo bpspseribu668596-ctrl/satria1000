@@ -46,7 +46,6 @@ const statusConfig: Record<
   approved:             { label: "Disetujui",            variant: "success"  },
   rejected:             { label: "Ditolak",              variant: "danger"   },
   revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
-  diserahkan:           { label: "Diserahkan",           variant: "success"  },
 };
 
 function formatDate(value?: string | null) {
@@ -231,6 +230,70 @@ export default function Dashboard() {
 
       {/* Main content */}
       <div className="grid grid-cols-1 items-stretch gap-4">
+        {/* Pegawai biasa: ringkasan permintaan sendiri */}
+        {!isPrivilegedRole && (
+          <Card className="flex h-[420px] min-h-0 flex-col">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="space-y-1">
+                <CardTitle>Permintaan ATK Saya</CardTitle>
+                <CardDescription>
+                  Status terbaru permintaan yang Anda ajukan.
+                </CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" className="shrink-0" asChild>
+                <Link to="/app/my-requests">
+                  Lihat semua
+                  <ArrowUpRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-2">
+              {myRequests.length > 0 ? (
+                <div>
+                  {myRequests.slice(0, 6).map((request, index) => (
+                    <div key={request.id}>
+                      <Link
+                        to={`/app/request/${request.id}`}
+                        className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                          <div className="min-w-0 space-y-1">
+                            <p className="truncate text-sm font-medium">
+                              {request.document_number || `Permintaan #${request.id}`}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {request.items?.length ?? 0} item ·{" "}
+                              {formatDate(request.book_date || request.submission_date || request.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant={statusConfig[request.status]?.variant ?? "outline"}>
+                          {statusConfig[request.status]?.label ?? request.status}
+                        </Badge>
+                      </Link>
+                      {index < Math.min(myRequests.length, 6) - 1 && <Separator />}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+                  <FileText className="mb-3 h-8 w-8 text-muted-foreground" />
+                  <p className="text-sm font-medium">Belum ada permintaan</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Permintaan ATK yang Anda buat akan ditampilkan di sini.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Operator/Kasubbag/Admin: antrian verifikasi */}
+        {isPrivilegedRole && (
+        <>
         {/* Data antrian mengikuti Verification.tsx */}
         <Card className="flex h-[420px] min-h-0 flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
@@ -358,6 +421,8 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+        </>
+        )}
       </div>
     </div>
   );

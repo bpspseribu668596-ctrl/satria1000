@@ -192,6 +192,15 @@ class ApiTable<T> {
   where(key: string) {
     const api = this;
     return {
+      // Filter beberapa nilai sekaligus, mis. status approved ATAU diserahkan
+      anyOf(vals: any[]) {
+        return {
+          toArray: async () => {
+             const all = await api.toArray();
+             return all.filter((item: any) => vals.includes(item[key]));
+          }
+        };
+      },
       equals(val: any) {
         return {
           first: async () => {
