@@ -338,7 +338,7 @@ export default function TransferMasukDetail() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto pb-12 space-y-6">
+    <div className="flex-1 space-y-6 p-4 md:p-6">
       {/* ========================================================================= */}
       {/* HEADER ACTIONS (HIDDEN ON PRINT) */}
       {/* ========================================================================= */}
@@ -650,9 +650,9 @@ export default function TransferMasukDetail() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[60vh]">
           <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
+            <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase w-12">No</th>
                 <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Nama Barang</th>

@@ -241,7 +241,7 @@ export default function NewPurchase() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+    <div className="flex-1 space-y-6 p-4 md:p-6">
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="flex items-center gap-4 mb-2">
         <button onClick={() => navigate("/app/purchases")} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">

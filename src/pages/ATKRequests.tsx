@@ -142,7 +142,8 @@ export default function ATKRequests() {
               </Button>
             </div>
           ) : (
-            requests.map((req, index) => {
+            <div className="overflow-auto max-h-[60vh]">
+            {requests.map((req, index) => {
               const config = statusConfig[req.status];
               const canDelete = req.status === "pending" &&
                 (req.requester_id === user?.id || user?.role?.includes("admin"));
@@ -188,7 +189,8 @@ export default function ATKRequests() {
                   {index < requests.length - 1 && <Separator />}
                 </div>
               );
-            })
+            })}
+            </div>
           )}
         </CardContent>
       </Card>

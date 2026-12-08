@@ -130,54 +130,56 @@ export default function MonitoringStok() {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nama Barang</TableHead>
-                <TableHead>Kode Barang</TableHead>
-                <TableHead>Satuan</TableHead>
-                <TableHead className="text-right">Masuk</TableHead>
-                <TableHead className="text-right">Keluar</TableHead>
-                <TableHead className="text-right">Sisa</TableHead>
-                <TableHead className="text-right">Harga Satuan</TableHead>
-                <TableHead className="text-right">Total Nilai</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredStock.length === 0 ? (
+          <div className="overflow-auto max-h-[60vh]">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
-                  <TableCell colSpan={8} className="py-16 text-center text-muted-foreground">
-                    {stockLoading ? "Memuat data stok..." : "Tidak ada data stok yang cocok."}
-                  </TableCell>
+                  <TableHead>Nama Barang</TableHead>
+                  <TableHead>Kode Barang</TableHead>
+                  <TableHead>Satuan</TableHead>
+                  <TableHead className="text-right">Masuk</TableHead>
+                  <TableHead className="text-right">Keluar</TableHead>
+                  <TableHead className="text-right">Sisa</TableHead>
+                  <TableHead className="text-right">Harga Satuan</TableHead>
+                  <TableHead className="text-right">Total Nilai</TableHead>
                 </TableRow>
-              ) : filteredStock.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell className="font-medium">{item.item_name}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{item.category || "-"}</TableCell>
-                  <TableCell className="text-muted-foreground">{item.unit}</TableCell>
-                  <TableCell className="text-right font-medium text-green-700">{item.stock_in > 0 ? `+${formatNumber(item.stock_in)}` : "0"}</TableCell>
-                  <TableCell className="text-right font-medium text-red-600">{item.stock_out > 0 ? `-${formatNumber(item.stock_out)}` : "0"}</TableCell>
-                  <TableCell className="text-right">
-                    <span className={`font-bold ${item.stock_balance < 0 ? "text-destructive" : item.stock_balance < 10 ? "text-amber-600" : ""}`}>
-                      {formatNumber(item.stock_balance)}{item.stock_balance < 10 && item.stock_balance > 0 && " ⚠️"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">{item.unit_price > 0 ? formatRupiah(item.unit_price) : "-"}</TableCell>
-                  <TableCell className="text-right font-bold">{item.total_value > 0 ? formatRupiah(item.total_value) : "-"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-            {filteredStock.length > 0 && (
-              <tfoot>
-                <TableRow className="bg-muted/50 font-bold">
-                  <TableCell colSpan={5} className="text-right text-sm">Total</TableCell>
-                  <TableCell className="text-right">{formatNumber(totalStock)}</TableCell>
-                  <TableCell />
-                  <TableCell className="text-right text-primary">{formatRupiah(totalNilai)}</TableCell>
-                </TableRow>
-              </tfoot>
-            )}
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filteredStock.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-16 text-center text-muted-foreground">
+                      {stockLoading ? "Memuat data stok..." : "Tidak ada data stok yang cocok."}
+                    </TableCell>
+                  </TableRow>
+                ) : filteredStock.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="font-medium">{item.item_name}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{item.category || "-"}</TableCell>
+                    <TableCell className="text-muted-foreground">{item.unit}</TableCell>
+                    <TableCell className="text-right font-medium text-green-700">{item.stock_in > 0 ? `+${formatNumber(item.stock_in)}` : "0"}</TableCell>
+                    <TableCell className="text-right font-medium text-red-600">{item.stock_out > 0 ? `-${formatNumber(item.stock_out)}` : "0"}</TableCell>
+                    <TableCell className="text-right">
+                      <span className={`font-bold ${item.stock_balance < 0 ? "text-destructive" : item.stock_balance < 10 ? "text-amber-600" : ""}`}>
+                        {formatNumber(item.stock_balance)}{item.stock_balance < 10 && item.stock_balance > 0 && " ⚠️"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">{item.unit_price > 0 ? formatRupiah(item.unit_price) : "-"}</TableCell>
+                    <TableCell className="text-right font-bold">{item.total_value > 0 ? formatRupiah(item.total_value) : "-"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              {filteredStock.length > 0 && (
+                <tfoot>
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell colSpan={5} className="text-right text-sm">Total</TableCell>
+                    <TableCell className="text-right">{formatNumber(totalStock)}</TableCell>
+                    <TableCell />
+                    <TableCell className="text-right text-primary">{formatRupiah(totalNilai)}</TableCell>
+                  </TableRow>
+                </tfoot>
+              )}
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

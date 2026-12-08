@@ -62,9 +62,9 @@ const navItems: NavItem[] = [
   { type: "section", label: "Pengelolaan Persediaan", roles: ["admin", "operator", "kasubbag"] },
   { type: "link", to: "/app/atk-items", icon: Package, label: "Master ATK", roles: ["admin", "operator", "kasubbag"] },
   { type: "link", to: "/app/initial-balance", icon: CircleDollarSign, label: "Saldo Awal", roles: ["admin", "operator"] },
-  { type: "link", to: "/app/purchases", icon: ShoppingCart, label: "Pembelian", roles: ["admin", "operator"] },
-  { type: "link", to: "/app/transfer-masuk", icon: ArrowDownLeft, label: "Transfer Masuk", roles: ["admin", "operator"] },
-  { type: "link", to: "/app/transfer-keluar", icon: ArrowUpRight, label: "Transfer Keluar", roles: ["admin", "operator"] },
+  { type: "link", to: "/app/purchases", icon: ShoppingCart, label: "Pembelian", roles: ["admin", "operator"], childPaths: ["/app/purchases/"] },
+  { type: "link", to: "/app/transfer-masuk", icon: ArrowDownLeft, label: "Transfer Masuk", roles: ["admin", "operator"], childPaths: ["/app/transfer-masuk/"] },
+  { type: "link", to: "/app/transfer-keluar", icon: ArrowUpRight, label: "Transfer Keluar", roles: ["admin", "operator"], childPaths: ["/app/transfer-keluar/"] },
   { type: "link", to: "/app/stock-opname", icon: ClipboardCheck, label: "Stok Opname", roles: ["admin", "operator"] },
 
   { type: "section", label: "Monitoring & Laporan", roles: ["admin", "operator", "kasubbag"] },

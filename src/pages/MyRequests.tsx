@@ -111,7 +111,8 @@ export default function MyRequests() {
               </Button>
             </div>
           ) : (
-            requests.map((req, index) => {
+            <div className="overflow-auto max-h-[60vh]">
+            {requests.map((req, index) => {
               const config = statusConfig[req.status];
               return (
                 <div key={req.id}>
@@ -145,7 +146,8 @@ export default function MyRequests() {
                   {index < requests.length - 1 && <Separator />}
                 </div>
               );
-            })
+            })}
+            </div>
           )}
         </CardContent>
       </Card>

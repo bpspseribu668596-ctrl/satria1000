@@ -85,37 +85,39 @@ export default function TransferMasukPage() {
               <p className="mt-1 text-xs text-muted-foreground">Klik "Tambah Transfer Masuk" untuk mencatat penerimaan barang.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No BAST</TableHead>
-                  <TableHead>Tanggal (Dok / Buku)</TableHead>
-                  <TableHead>Asal Satker</TableHead>
-                  <TableHead className="text-right">Item</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="w-[60px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transfers.map((t) => (
-                  <TableRow key={t.id} className="cursor-pointer" onClick={() => navigate(`/app/transfer-masuk/${t.id}`)}>
-                    <TableCell className="font-medium">{t.document_number}</TableCell>
-                    <TableCell>
-                      <div className="text-sm font-medium">{formatDate(t.document_date || t.transfer_date)}</div>
-                      <div className="text-xs text-muted-foreground">Buku: {formatDate(t.book_date || t.transfer_date)}</div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{t.source_satker}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">{t.items.length} item</TableCell>
-                    <TableCell className="text-right font-bold text-green-700">{formatCurrency(t.total_amount)}</TableCell>
-                    <TableCell>
-                      <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(t.id!, e)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
+            <div className="overflow-auto max-h-[60vh]">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-background">
+                  <TableRow>
+                    <TableHead>No BAST</TableHead>
+                    <TableHead>Tanggal (Dok / Buku)</TableHead>
+                    <TableHead>Asal Satker</TableHead>
+                    <TableHead className="text-right">Item</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="w-[60px]" />
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {transfers.map((t) => (
+                    <TableRow key={t.id} className="cursor-pointer" onClick={() => navigate(`/app/transfer-masuk/${t.id}`)}>
+                      <TableCell className="font-medium">{t.document_number}</TableCell>
+                      <TableCell>
+                        <div className="text-sm font-medium">{formatDate(t.document_date || t.transfer_date)}</div>
+                        <div className="text-xs text-muted-foreground">Buku: {formatDate(t.book_date || t.transfer_date)}</div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{t.source_satker}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{t.items.length} item</TableCell>
+                      <TableCell className="text-right font-bold text-green-700">{formatCurrency(t.total_amount)}</TableCell>
+                      <TableCell>
+                        <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(t.id!, e)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

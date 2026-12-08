@@ -233,51 +233,53 @@ export default function SaldoAwal() {
           <CardTitle>Data Saldo Awal {year}</CardTitle>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">No</TableHead>
-                <TableHead>Nama Barang</TableHead>
-                <TableHead className="w-20">Satuan</TableHead>
-                <TableHead className="text-right w-28">Jumlah</TableHead>
-                <TableHead className="text-right w-36">Harga Satuan</TableHead>
-                <TableHead className="text-right w-40">Total Nilai</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {balances.length === 0 ? (
+          <div className="overflow-auto max-h-[60vh]">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
-                  <TableCell colSpan={7} className="py-16 text-center">
-                    <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-                    <p className="text-sm text-muted-foreground">Belum ada data saldo awal untuk tahun {year}.</p>
-                  </TableCell>
+                  <TableHead className="w-10">No</TableHead>
+                  <TableHead>Nama Barang</TableHead>
+                  <TableHead className="w-20">Satuan</TableHead>
+                  <TableHead className="text-right w-28">Jumlah</TableHead>
+                  <TableHead className="text-right w-36">Harga Satuan</TableHead>
+                  <TableHead className="text-right w-40">Total Nilai</TableHead>
+                  <TableHead className="w-16" />
                 </TableRow>
-              ) : balances.map((balance, index) => (
-                <TableRow key={balance.id}>
-                  <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
-                  <TableCell className="font-medium">{balance.item_name}</TableCell>
-                  <TableCell className="text-muted-foreground">{balance.unit}</TableCell>
-                  <TableCell className="text-right">
-                    <Input type="number" min={0} value={balance.quantity}
-                      onChange={(e) => handleUpdateBalance(balance.id!, "quantity", parseInt(e.target.value) || 0)}
-                      className="w-full text-right h-8" />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Input type="number" min={0} value={balance.unit_price}
-                      onChange={(e) => handleUpdateBalance(balance.id!, "unit_price", parseInt(e.target.value) || 0)}
-                      className="w-full text-right h-8" />
-                  </TableCell>
-                  <TableCell className="text-right font-bold">Rp {formatCurrency(balance.quantity * balance.unit_price)}</TableCell>
-                  <TableCell>
-                    <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(balance.id!)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {balances.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-16 text-center">
+                      <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+                      <p className="text-sm text-muted-foreground">Belum ada data saldo awal untuk tahun {year}.</p>
+                    </TableCell>
+                  </TableRow>
+                ) : balances.map((balance, index) => (
+                  <TableRow key={balance.id}>
+                    <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="font-medium">{balance.item_name}</TableCell>
+                    <TableCell className="text-muted-foreground">{balance.unit}</TableCell>
+                    <TableCell className="text-right">
+                      <Input type="number" min={0} value={balance.quantity}
+                        onChange={(e) => handleUpdateBalance(balance.id!, "quantity", parseInt(e.target.value) || 0)}
+                        className="w-full text-right h-8" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Input type="number" min={0} value={balance.unit_price}
+                        onChange={(e) => handleUpdateBalance(balance.id!, "unit_price", parseInt(e.target.value) || 0)}
+                        className="w-full text-right h-8" />
+                    </TableCell>
+                    <TableCell className="text-right font-bold">Rp {formatCurrency(balance.quantity * balance.unit_price)}</TableCell>
+                    <TableCell>
+                      <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(balance.id!)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 

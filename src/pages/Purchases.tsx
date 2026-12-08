@@ -561,48 +561,50 @@ export default function Purchases() {
               <p className="mt-1 text-xs text-muted-foreground mb-4">Klik "Tambah Pembelian" atau "Impor Excel SAKTI" untuk mulai input data.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No Nota</TableHead>
-                  <TableHead>Tanggal (Dok / Buku)</TableHead>
-                  <TableHead>Vendor</TableHead>
-                  <TableHead className="text-right">Item</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="w-[60px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {purchases.map((purchase) => (
-                  <TableRow key={purchase.id} className="cursor-pointer" onClick={() => navigate(`/app/purchases/${purchase.id}`)}>
-                    <TableCell className="font-medium">{purchase.document_number}</TableCell>
-                    <TableCell>
-                      <div className="text-sm font-medium">
-                        {new Date(purchase.document_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        Buku: {new Date(purchase.book_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{purchase.vendor_name}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">{purchase.items.length} item</TableCell>
-                    <TableCell className="text-right font-bold text-green-700">Rp {formatCurrency(purchase.total_amount)}</TableCell>
-                    <TableCell>
-                      <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(purchase.id!, e)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
+            <div className="overflow-auto max-h-[60vh]">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-background">
+                  <TableRow>
+                    <TableHead>No Nota</TableHead>
+                    <TableHead>Tanggal (Dok / Buku)</TableHead>
+                    <TableHead>Vendor</TableHead>
+                    <TableHead className="text-right">Item</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="w-[60px]" />
                   </TableRow>
-                ))}
-              </TableBody>
-              <tfoot>
-                <TableRow className="bg-muted/50 font-bold">
-                  <TableCell colSpan={4} className="text-right text-sm">Total Keseluruhan:</TableCell>
-                  <TableCell className="text-right text-primary">Rp {formatCurrency(totalValue)}</TableCell>
-                  <TableCell />
-                </TableRow>
-              </tfoot>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {purchases.map((purchase) => (
+                    <TableRow key={purchase.id} className="cursor-pointer" onClick={() => navigate(`/app/purchases/${purchase.id}`)}>
+                      <TableCell className="font-medium">{purchase.document_number}</TableCell>
+                      <TableCell>
+                        <div className="text-sm font-medium">
+                          {new Date(purchase.document_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Buku: {new Date(purchase.book_date || purchase.purchase_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{purchase.vendor_name}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{purchase.items.length} item</TableCell>
+                      <TableCell className="text-right font-bold text-green-700">Rp {formatCurrency(purchase.total_amount)}</TableCell>
+                      <TableCell>
+                        <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={(e) => handleDelete(purchase.id!, e)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <tfoot>
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell colSpan={4} className="text-right text-sm">Total Keseluruhan:</TableCell>
+                    <TableCell className="text-right text-primary">Rp {formatCurrency(totalValue)}</TableCell>
+                    <TableCell />
+                  </TableRow>
+                </tfoot>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

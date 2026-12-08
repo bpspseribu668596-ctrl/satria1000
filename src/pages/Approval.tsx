@@ -138,44 +138,46 @@ export default function Approval() {
               </p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No. Dokumen</TableHead>
-                  <TableHead>Pemohon</TableHead>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead className="text-right">Item</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRequests.map((req) => {
-                  const config = statusConfig[req.status];
-                  const Icon = config?.icon;
-                  return (
-                    <TableRow
-                      key={req.id}
-                      className="cursor-pointer"
-                      onClick={() => navigate(`/app/atk-requests/${req.id}`)}
-                    >
-                      <TableCell className="font-medium">{req.document_number}</TableCell>
-                      <TableCell>
-                        <div className="text-sm font-medium">{req.requester_name}</div>
-                        {req.fungsi_bagian && <div className="text-xs text-muted-foreground">{req.fungsi_bagian}</div>}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">{formatDate(req.created_at)}</TableCell>
-                      <TableCell className="text-right text-muted-foreground text-sm">{req.item_count} item</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={config?.variant ?? "outline"} className="gap-1">
-                          {Icon && <Icon className="h-3 w-3" />}
-                          {config?.label ?? req.status}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="overflow-auto max-h-[60vh]">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-background">
+                  <TableRow>
+                    <TableHead>No. Dokumen</TableHead>
+                    <TableHead>Pemohon</TableHead>
+                    <TableHead>Tanggal</TableHead>
+                    <TableHead className="text-right">Item</TableHead>
+                    <TableHead className="text-center">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredRequests.map((req) => {
+                    const config = statusConfig[req.status];
+                    const Icon = config?.icon;
+                    return (
+                      <TableRow
+                        key={req.id}
+                        className="cursor-pointer"
+                        onClick={() => navigate(`/app/atk-requests/${req.id}`)}
+                      >
+                        <TableCell className="font-medium">{req.document_number}</TableCell>
+                        <TableCell>
+                          <div className="text-sm font-medium">{req.requester_name}</div>
+                          {req.fungsi_bagian && <div className="text-xs text-muted-foreground">{req.fungsi_bagian}</div>}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground text-sm">{formatDate(req.created_at)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground text-sm">{req.item_count} item</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={config?.variant ?? "outline"} className="gap-1">
+                            {Icon && <Icon className="h-3 w-3" />}
+                            {config?.label ?? req.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

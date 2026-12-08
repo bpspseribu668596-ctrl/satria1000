@@ -499,49 +499,51 @@ export default function StokOpnamePage() {
             <CardTitle>Data Stok Opname — {getMonthName(month)} {year}</CardTitle>
           </CardHeader>
           <CardContent className="px-0 pb-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">No</TableHead>
-                  <TableHead>Nama Barang</TableHead>
-                  <TableHead className="w-20">Satuan</TableHead>
-                  <TableHead className="text-right w-28">Stok Sistem</TableHead>
-                  <TableHead className="text-right w-32">Stok Aktual</TableHead>
-                  <TableHead className="text-right w-24">Selisih</TableHead>
-                  <TableHead className="w-48">Catatan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {stockItems.length === 0 ? (
+            <div className="overflow-auto max-h-[60vh]">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
-                    <TableCell colSpan={7} className="py-16 text-center text-muted-foreground">Tidak ada data stok</TableCell>
+                    <TableHead className="w-10">No</TableHead>
+                    <TableHead>Nama Barang</TableHead>
+                    <TableHead className="w-20">Satuan</TableHead>
+                    <TableHead className="text-right w-28">Stok Sistem</TableHead>
+                    <TableHead className="text-right w-32">Stok Aktual</TableHead>
+                    <TableHead className="text-right w-24">Selisih</TableHead>
+                    <TableHead className="w-48">Catatan</TableHead>
                   </TableRow>
-                ) : stockItems.map((item, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
-                    <TableCell className="font-medium">{item.item_name}</TableCell>
-                    <TableCell className="text-muted-foreground">{item.unit}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {Number(item.system_quantity || 0).toLocaleString("id-ID")}
-                    </TableCell>
-                    <TableCell>
-                      <Input type="number" min={0} value={item.actual_quantity}
-                        onChange={(e) => updateActualQuantity(index, parseInt(e.target.value) || 0)}
-                        className="w-full text-right h-8" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={`font-semibold ${item.difference > 0 ? "text-green-600" : item.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                        {item.difference > 0 && "+"}{item.difference}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Input type="text" value={item.notes} onChange={(e) => updateNotes(index, e.target.value)}
-                        className="w-full h-8 text-sm" placeholder="Catatan..." />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {stockItems.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-16 text-center text-muted-foreground">Tidak ada data stok</TableCell>
+                    </TableRow>
+                  ) : stockItems.map((item, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="text-center text-muted-foreground">{index + 1}</TableCell>
+                      <TableCell className="font-medium">{item.item_name}</TableCell>
+                      <TableCell className="text-muted-foreground">{item.unit}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        {Number(item.system_quantity || 0).toLocaleString("id-ID")}
+                      </TableCell>
+                      <TableCell>
+                        <Input type="number" min={0} value={item.actual_quantity}
+                          onChange={(e) => updateActualQuantity(index, parseInt(e.target.value) || 0)}
+                          className="w-full text-right h-8" />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className={`font-semibold ${item.difference > 0 ? "text-green-600" : item.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                          {item.difference > 0 && "+"}{item.difference}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Input type="text" value={item.notes} onChange={(e) => updateNotes(index, e.target.value)}
+                          className="w-full h-8 text-sm" placeholder="Catatan..." />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
 
@@ -550,34 +552,36 @@ export default function StokOpnamePage() {
           <Card>
             <CardHeader><CardTitle>Histori Stok Opname</CardTitle></CardHeader>
             <CardContent className="px-0 pb-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Periode</TableHead>
-                    <TableHead>Nama Barang</TableHead>
-                    <TableHead className="text-right">Stok Sistem</TableHead>
-                    <TableHead className="text-right">Stok Aktual</TableHead>
-                    <TableHead className="text-right">Selisih</TableHead>
-                    <TableHead>Catatan</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {opnameHistory.slice(0, 50).map((opname) => (
-                    <TableRow key={opname.id}>
-                      <TableCell className="text-muted-foreground">{getMonthName(opname.month)} {opname.year}</TableCell>
-                      <TableCell className="font-medium">{opname.item_name}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">{opname.system_quantity}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">{opname.actual_quantity}</TableCell>
-                      <TableCell className="text-right">
-                        <span className={`font-semibold ${opname.difference > 0 ? "text-green-600" : opname.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                          {opname.difference > 0 && "+"}{opname.difference}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{opname.notes || "-"}</TableCell>
+              <div className="overflow-auto max-h-[60vh]">
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-background">
+                    <TableRow>
+                      <TableHead>Periode</TableHead>
+                      <TableHead>Nama Barang</TableHead>
+                      <TableHead className="text-right">Stok Sistem</TableHead>
+                      <TableHead className="text-right">Stok Aktual</TableHead>
+                      <TableHead className="text-right">Selisih</TableHead>
+                      <TableHead>Catatan</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {opnameHistory.slice(0, 50).map((opname) => (
+                      <TableRow key={opname.id}>
+                        <TableCell className="text-muted-foreground">{getMonthName(opname.month)} {opname.year}</TableCell>
+                        <TableCell className="font-medium">{opname.item_name}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{opname.system_quantity}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{opname.actual_quantity}</TableCell>
+                        <TableCell className="text-right">
+                          <span className={`font-semibold ${opname.difference > 0 ? "text-green-600" : opname.difference < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                            {opname.difference > 0 && "+"}{opname.difference}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{opname.notes || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         )}

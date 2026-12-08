@@ -197,46 +197,48 @@ export default function ATKItems() {
           <CardTitle>Daftar Item ATK</CardTitle>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Kode Barang</TableHead>
-                <TableHead>Nama Barang</TableHead>
-                <TableHead>Satuan</TableHead>
-                {isAdmin && <TableHead className="w-[80px]">Aksi</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.length === 0 ? (
+          <div className="overflow-auto max-h-[60vh]">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
-                  <TableCell colSpan={4} className="py-16 text-center">
-                    <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-                    <p className="text-sm text-muted-foreground">
-                      {searchTerm ? "Tidak ada item yang cocok dengan pencarian." : "Belum ada data item ATK."}
-                    </p>
-                  </TableCell>
+                  <TableHead>Kode Barang</TableHead>
+                  <TableHead>Nama Barang</TableHead>
+                  <TableHead>Satuan</TableHead>
+                  {isAdmin && <TableHead className="w-[80px]">Aksi</TableHead>}
                 </TableRow>
-              ) : filteredItems.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="font-mono text-sm text-muted-foreground">{item.item_code || "-"}</TableCell>
-                  <TableCell className="font-medium">{item.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{item.unit}</TableCell>
-                  {isAdmin && (
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => handleEdit(item)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(item.id!)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+              </TableHeader>
+              <TableBody>
+                {filteredItems.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-16 text-center">
+                      <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+                      <p className="text-sm text-muted-foreground">
+                        {searchTerm ? "Tidak ada item yang cocok dengan pencarian." : "Belum ada data item ATK."}
+                      </p>
                     </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </TableRow>
+                ) : filteredItems.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono text-sm text-muted-foreground">{item.item_code || "-"}</TableCell>
+                    <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{item.unit}</TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => handleEdit(item)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDelete(item.id!)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
