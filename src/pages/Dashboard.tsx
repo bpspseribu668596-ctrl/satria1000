@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import RequestDetailSheet from "../components/RequestDetailSheet";
+import ATKRequestDetailSheet from "../components/ATKRequestDetailSheet";
 import { useAuth } from "../context/AuthContext";
 import { db, type Request, type ATKRequest, type ATKRequestItem, type User } from "../lib/db";
 import {
@@ -68,6 +70,8 @@ export default function Dashboard() {
   const [verificationRequests, setVerificationRequests] = useState<VerificationDashboardRow[]>([]);
   const [approvalRequests, setApprovalRequests] = useState<ApprovalDashboardRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
+  const [selectedATKRequestId, setSelectedATKRequestId] = useState<number | null>(null);
 
   const loadData = async () => {
     try {
@@ -259,9 +263,15 @@ export default function Dashboard() {
                 <div>
                   {myRequests.slice(0, 6).map((request, index) => (
                     <div key={request.id}>
-                      <Link
-                        to={`/app/request/${request.id}`}
-                        className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (request.id !== undefined) {
+                            setSelectedRequestId(request.id);
+                          }
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-6 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                        aria-label={`Lihat detail permintaan ${request.document_number || request.id}`}
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -280,7 +290,7 @@ export default function Dashboard() {
                         <Badge variant={statusConfig[request.status]?.variant ?? "outline"}>
                           {statusConfig[request.status]?.label ?? request.status}
                         </Badge>
-                      </Link>
+                      </button>
                       {index < Math.min(myRequests.length, 6) - 1 && <Separator />}
                     </div>
                   ))}
@@ -320,9 +330,15 @@ export default function Dashboard() {
                 <div>
                   {myATKRequests.slice(0, 6).map((request, index) => (
                     <div key={request.id}>
-                      <Link
-                        to={`/app/atk-requests/${request.id}`}
-                        className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (request.id !== undefined) {
+                            setSelectedATKRequestId(request.id);
+                          }
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-6 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                        aria-label={`Lihat detail permohonan pengadaan ${request.document_number || request.id}`}
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -362,7 +378,7 @@ export default function Dashboard() {
                                     ? "Perlu Revisi"
                                     : request.status}
                         </Badge>
-                      </Link>
+                      </button>
                       {index < Math.min(myATKRequests.length, 6) - 1 && <Separator />}
                     </div>
                   ))}
@@ -513,6 +529,16 @@ export default function Dashboard() {
         </>
         )}
       </div>
+
+      {/* Popup detail hanya untuk daftar permintaan milik role user */}
+      <RequestDetailSheet
+        requestId={selectedRequestId}
+        onClose={() => setSelectedRequestId(null)}
+      />
+      <ATKRequestDetailSheet
+        requestId={selectedATKRequestId}
+        onClose={() => setSelectedATKRequestId(null)}
+      />
     </div>
-  );``
+  );
 }

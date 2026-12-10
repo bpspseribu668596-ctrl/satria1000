@@ -635,74 +635,129 @@ export default function ATKRequestDetail() {
         </>
       )}
 
-      {/* Daftar Item */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-800">Daftar Item</h2>
-          {canEditItems && (
-            <span className="text-xs text-blue-600 font-semibold bg-blue-50 px-2 py-1 rounded-lg">
-              Nama barang dapat diedit sebelum diteruskan
+      {/* Daftar Item dan Ringkasan — mengikuti layout halaman permintaan */}
+      <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+        {/* Kiri: Daftar Item */}
+        <section className="w-full min-w-0 space-y-3 overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/40 px-2 py-2 sm:px-3 sm:py-3">
+          <div className="flex min-w-0 w-full flex-col items-start gap-3">
+            <div className="flex min-w-0 w-full items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <ClipboardCheck size={26} strokeWidth={2.2} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold text-slate-900">Daftar Item</h2>
+                <p className="mt-0.5 text-sm text-slate-600">Periksa nama barang, satuan, dan jumlah yang dimohonkan.</p>
+              </div>
+            </div>
+            <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-white px-3 py-1.5 text-sm font-bold text-blue-800">
+              {editingItems.length} item
             </span>
-          )}
-        </div>
-        <div className="overflow-x-auto max-h-[60vh]">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 w-10">No</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500">Nama Barang</th>
-                <th className="px-4 py-3 text-center text-xs font-semibold text-slate-500 w-24">Satuan</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-slate-500 w-24">Jumlah</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {editingItems.map((item, index) => (
-                <tr key={item.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 text-sm text-slate-400 text-center">{index + 1}</td>
-                  <td className="px-4 py-3">
+          </div>
+
+          <div className="min-w-0 w-full space-y-3">
+            {editingItems.map((item, index) => (
+              <div key={item.id} className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
+                <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-base font-extrabold text-blue-800">{index + 1}</span>
+                    <span className="text-base font-bold text-slate-800">Item ke-{index + 1}</span>
+                  </div>
+                  {canEditItems && (
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Dapat diedit</span>
+                  )}
+                </div>
+
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] sm:items-end">
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-sm font-bold text-slate-700">Nama Barang</label>
                     {canEditItems ? (
                       <input
                         type="text"
                         value={item.final_item_name || item.item_name}
                         onChange={e => updateEditingItem(index, "final_item_name", e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:outline-none"
+                        className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                         placeholder="Edit nama barang jika perlu..."
                       />
                     ) : (
-                      <span className="text-sm font-medium text-slate-800">
+                      <div className="flex min-h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800">
                         {item.final_item_name || item.item_name}
-                      </span>
+                      </div>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600 text-center">
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-sm font-bold text-slate-700">Satuan</label>
                     {canEditUnitQty ? (
                       <select
                         value={item.unit}
                         onChange={e => updateEditingItem(index, "unit", e.target.value)}
-                        className="w-24 px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-center focus:border-blue-500 focus:outline-none bg-white"
+                        className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-2 py-1 text-center text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                       >
-                        {UNIT_OPTIONS.map(u => (
-                          <option key={u} value={u}>{u}</option>
-                        ))}
+                        {UNIT_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
                       </select>
-                    ) : item.unit}
-                  </td>
-                  <td className="px-4 py-3 text-sm font-semibold text-slate-800 text-right">
+                    ) : (
+                      <div className="flex h-11 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-sm text-slate-700">{item.unit}</div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-sm font-bold text-slate-700">Jumlah</label>
                     {canEditUnitQty ? (
                       <input
                         type="number"
                         min={1}
                         value={item.quantity}
                         onChange={e => updateEditingItem(index, "quantity", e.target.value)}
-                        className="w-20 px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-right font-bold focus:border-blue-500 focus:outline-none"
+                        className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-2 text-center text-sm font-bold shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                       />
-                    ) : item.quantity}
-                  </td>
-                </tr>
+                    ) : (
+                      <div className="flex h-11 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-800">{item.quantity}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Kanan: Ringkasan */}
+        <aside className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+              <CheckCircle size={22} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-extrabold text-slate-900">Ringkasan Permohonan</h3>
+              <p className="text-xs text-slate-500">Rincian item dalam permohonan ini.</p>
+            </div>
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-blue-50 px-3 py-4">
+              <p className="text-xs font-semibold text-blue-700">Jenis barang</p>
+              <p className="mt-1 text-2xl font-extrabold text-blue-900">{editingItems.length}</p>
+            </div>
+            <div className="rounded-xl bg-indigo-50 px-3 py-4">
+              <p className="text-xs font-semibold text-indigo-700">Total jumlah</p>
+              <p className="mt-1 text-2xl font-extrabold text-indigo-900">
+                {editingItems.reduce((total, item) => total + (Number(item.quantity) || 0), 0)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col space-y-2">
+            <p className="text-sm font-bold text-slate-700">Item yang dimohonkan</p>
+            <div className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+              {editingItems.map((item, index) => (
+                <div key={item.id} className="flex min-h-[76px] min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-extrabold text-indigo-700">{index + 1}</span>
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-bold text-slate-800">{item.final_item_name || item.item_name}</p>
+                    <p className="mt-1 text-xs text-slate-500">Jumlah: <span className="font-semibold text-slate-700">{item.quantity} {item.unit}</span></p>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        </aside>
       </div>
 
       {/* ── INFO KASUBBAG: Menunggu Operator ── */}

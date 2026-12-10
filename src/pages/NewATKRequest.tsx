@@ -146,63 +146,147 @@ export default function NewATKRequest() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
 
-        {/* Daftar Item */}
-        <Card>
-          <CardHeader className="pb-3 border-b flex-row items-center justify-between">
-            <CardTitle className="text-base">Daftar Item yang Dimohonkan</CardTitle>
-            <Button type="button" size="sm" variant="outline" onClick={addRow}>
-              <Plus className="mr-1.5 h-4 w-4" />
-              Tambah Baris
-            </Button>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="space-y-2">
-              {/* Header kolom */}
-              <div className="grid grid-cols-[2rem_1fr_8rem_6rem_2rem] gap-2 px-1">
-                <span className="text-xs font-semibold text-muted-foreground text-center">No</span>
-                <span className="text-xs font-semibold text-muted-foreground">Nama Barang</span>
-                <span className="text-xs font-semibold text-muted-foreground text-center">Satuan</span>
-                <span className="text-xs font-semibold text-muted-foreground text-center">Jumlah</span>
-                <span />
-              </div>
+        {/* Layout Daftar Item dan Ringkasan — disamakan dengan halaman Buat Permintaan ATK */}
+        <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
 
+          {/* Kiri: Daftar Item */}
+          <section className="w-full min-w-0 space-y-3 overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/40 px-2 py-2 sm:px-3 sm:py-3">
+            <div className="flex min-w-0 w-full flex-col items-start gap-3">
+              <div className="flex min-w-0 w-full items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                  <Plus size={26} strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="block text-lg font-extrabold text-slate-900">Daftar Item yang Dimohonkan</h2>
+                  <p className="mt-0.5 text-sm text-slate-600">Isi nama barang, satuan, dan jumlah yang dibutuhkan.</p>
+                </div>
+              </div>
+              <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-white px-3 py-1.5 text-sm font-bold text-blue-800">
+                {items.filter((item) => item.item_name.trim()).length} item diisi
+              </span>
+            </div>
+
+            <div className="min-w-0 w-full space-y-3">
               {items.map((item, index) => (
-                <div key={index} className="grid grid-cols-[2rem_1fr_8rem_6rem_2rem] gap-2 items-center">
-                  <span className="text-xs text-muted-foreground text-center">{index + 1}</span>
-                  <Input
-                    value={item.item_name}
-                    onChange={(e) => updateItem(index, "item_name", e.target.value)}
-                    placeholder="Nama item ATK..."
-                  />
-                  <select
-                    value={item.unit}
-                    onChange={(e) => updateItem(index, "unit", e.target.value)}
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring text-center"
-                  >
-                    {UNIT_OPTIONS.map((u) => (
-                      <option key={u} value={u}>{u}</option>
-                    ))}
-                  </select>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={item.quantity}
-                    onChange={(e) => updateItem(index, "quantity", parseInt(e.target.value) || 1)}
-                    className="text-center"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeRow(index)}
-                    disabled={items.length === 1}
-                    className="text-muted-foreground hover:text-destructive disabled:opacity-30 transition-colors"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                <div key={index} className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
+                  <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-base font-extrabold text-blue-800">
+                        {index + 1}
+                      </span>
+                      <span className="text-base font-bold text-slate-800">Item ke-{index + 1}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeRow(index)}
+                      disabled={items.length === 1}
+                      aria-label={`Hapus item ke-${index + 1}`}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Trash2 size={18} />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] sm:items-end">
+                    <div className="min-w-0">
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Nama Barang</label>
+                      <Input
+                        value={item.item_name}
+                        onChange={(e) => updateItem(index, "item_name", e.target.value)}
+                        placeholder="Nama item ATK..."
+                        className="h-11 min-w-0 w-full"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Satuan</label>
+                      <select
+                        value={item.unit}
+                        onChange={(e) => updateItem(index, "unit", e.target.value)}
+                        className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-center text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                      >
+                        {UNIT_OPTIONS.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="min-w-0">
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Jumlah</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={item.quantity}
+                        onChange={(e) => updateItem(index, "quantity", parseInt(e.target.value) || 1)}
+                        className="h-11 min-w-0 text-center"
+                      />
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
+
+            <button
+              type="button"
+              onClick={addRow}
+              className="flex min-h-[54px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-400 bg-white px-4 py-3 text-base font-extrabold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+            >
+              <Plus size={22} strokeWidth={2.5} />
+              Tambah Item Lain
+            </button>
+          </section>
+
+          {/* Kanan: Ringkasan Permohonan */}
+          <aside className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                <CheckCircle size={22} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-slate-900">Ringkasan Permohonan</h3>
+                <p className="text-xs text-slate-500">Periksa kembali item yang dimohonkan.</p>
+              </div>
+            </div>
+
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-blue-50 px-3 py-4">
+                <p className="text-xs font-semibold text-blue-700">Jenis barang</p>
+                <p className="mt-1 text-2xl font-extrabold text-blue-900">{items.filter((item) => item.item_name.trim()).length}</p>
+              </div>
+              <div className="rounded-xl bg-indigo-50 px-3 py-4">
+                <p className="text-xs font-semibold text-indigo-700">Total jumlah</p>
+                <p className="mt-1 text-2xl font-extrabold text-indigo-900">
+                  {items.filter((item) => item.item_name.trim()).reduce((total, item) => total + (Number(item.quantity) || 0), 0)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col space-y-2">
+              <p className="text-sm font-bold text-slate-700">Item yang dimohonkan</p>
+              {items.filter((item) => item.item_name.trim()).length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center">
+                  <p className="text-sm font-semibold text-slate-500">Belum ada item diisi</p>
+                  <p className="mt-1 text-xs text-slate-400">Item yang diisi akan muncul di sini.</p>
+                </div>
+              ) : (
+                <div className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+                  {items.map((item, index) => item.item_name.trim() ? (
+                    <div key={index} className="flex min-h-[76px] min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-extrabold text-indigo-700">
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-bold text-slate-800">{item.item_name}</p>
+                          <p className="mt-1 text-xs text-slate-500">Jumlah: <span className="font-semibold text-slate-700">{item.quantity} {item.unit}</span></p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null)}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
 
         {/* Alasan & Link Referensi */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -2,13 +2,13 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import SignatureCanvas from "react-signature-canvas";
 import { useAuth } from "../context/AuthContext";
-import { db, type ATKItem, type Settings } from "../lib/db";
+import { db, type ATKItem } from "../lib/db";
 import { Plus, Trash2, X, Search, PackagePlus, AlertCircle, CheckCircle, Save } from "lucide-react";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { UNIT_OPTIONS } from "../lib/units";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface RequestItem {
   itemId: number;
@@ -23,7 +23,6 @@ export default function NewRequest() {
   const { dialogState, closeDialog, alert } = useDialog();
   const signatureRef = useRef<SignatureCanvas>(null);
 
-  const [settings, setSettings] = useState<Settings | null>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [itemsWithStock, setItemsWithStock] = useState<(ATKItem & { stock: number })[]>([]);
   const [items, setItems] = useState<RequestItem[]>([{ itemId: 0, name: "", quantity: 1, unit: "" }]);
@@ -58,7 +57,7 @@ export default function NewRequest() {
 
   const loadData = async () => {
     try {
-      const [masterItems, sett, usrs, pItems, requestsNew, initialBalances, tMasukItems, tKeluarItems] = await Promise.all([
+      const [masterItems, , usrs, pItems, requestsNew, initialBalances, tMasukItems, tKeluarItems] = await Promise.all([
         db.atk_items.toArray(),
         db.settings.get(1),
         db.users.toArray(),
@@ -69,7 +68,6 @@ export default function NewRequest() {
         db.transfer_keluar_items.toArray(),
       ]);
 
-      setSettings(sett || null);
       setUsers(usrs || []);
 
       const stockMap = new Map<string, number>();
@@ -279,13 +277,6 @@ export default function NewRequest() {
       </div>
 
       <Card className="min-w-0 w-full max-w-full overflow-hidden">
-        <CardHeader className="flex-row items-center gap-4 pb-4 border-b">
-          {settings?.logo_url && <img src={settings.logo_url} className="h-12 w-12 object-contain" alt="Logo" />}
-          <div>
-            <CardTitle className="uppercase">Formulir Permintaan ATK</CardTitle>
-            <p className="text-sm text-muted-foreground">{settings?.org_name || "BPS Kepulauan Seribu"}</p>
-          </div>
-        </CardHeader>
         <CardContent className="min-w-0 max-w-full overflow-hidden pt-6">
           <form onSubmit={handleSubmit} className="space-y-8">
           <div className="grid md:grid-cols-2 gap-6">
