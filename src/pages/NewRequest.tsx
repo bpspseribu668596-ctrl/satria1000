@@ -271,14 +271,14 @@ export default function NewRequest() {
   };
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-5">
+    <div className="min-w-0 w-full max-w-full flex-1 space-y-4 overflow-x-hidden p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Buat Permintaan ATK</h1>
         <p className="text-sm text-muted-foreground">Isi formulir di bawah untuk mengajukan permintaan barang ATK.</p>
       </div>
 
-      <Card>
+      <Card className="min-w-0 w-full max-w-full overflow-hidden">
         <CardHeader className="flex-row items-center gap-4 pb-4 border-b">
           {settings?.logo_url && <img src={settings.logo_url} className="h-12 w-12 object-contain" alt="Logo" />}
           <div>
@@ -286,7 +286,7 @@ export default function NewRequest() {
             <p className="text-sm text-muted-foreground">{settings?.org_name || "BPS Kepulauan Seribu"}</p>
           </div>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="min-w-0 max-w-full overflow-hidden pt-6">
           <form onSubmit={handleSubmit} className="space-y-8">
           <div className="grid md:grid-cols-2 gap-6">
             <div className="space-y-4">
@@ -377,24 +377,157 @@ export default function NewRequest() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="font-bold text-slate-700">Daftar Barang</label>
-              <button type="button" onClick={addItem} className="text-blue-600 hover:text-blue-700 font-bold text-sm flex items-center gap-1"> <Plus size={16} /> Tambah Baris </button>
+          <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+          <section className="w-full min-w-0 space-y-3 overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/40 px-2 py-2 sm:px-3 sm:py-3">
+            <div className="flex min-w-0 w-full flex-col items-start gap-3">
+              <div className="flex min-w-0 w-full items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                  <PackagePlus size={26} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <label className="block text-lg font-extrabold text-slate-900">Daftar Barang</label>
+                  <p className="mt-0.5 text-sm text-slate-600">Pilih nama barang, lalu tentukan jumlah yang dibutuhkan.</p>
+                </div>
+              </div>
+              <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-white px-3 py-1.5 text-sm font-bold text-blue-800">
+                {items.filter(item => item.itemId).length} barang dipilih
+              </span>
             </div>
-            <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+
+            <div className="min-w-0 w-full space-y-3">
               {items.map((item, i) => (
-                <div key={i} className="flex items-center p-3 gap-3 bg-white">
-                  <div className="text-slate-400 font-mono text-xs w-6">{i + 1}</div>
-                  <button type="button" onClick={() => openItemSelector(i)} className="flex-1 text-left px-4 py-2.5 rounded-xl border border-slate-100 bg-slate-50 hover:bg-slate-100 transition-colors truncate">
-                    {item.name || <span className="text-slate-400">Klik untuk pilih barang...</span>}
-                  </button>
-                  <input type="number" min={1} value={item.quantity} onChange={e => { const n = [...items]; n[i].quantity = Number(e.target.value); setItems(n); }} className="w-20 px-3 py-2.5 rounded-xl border border-slate-100 font-bold text-center outline-none focus:border-blue-500" />
-                  <div className="w-16 text-xs text-slate-400 font-bold">{item.unit || "-"}</div>
-                  <button type="button" onClick={() => removeItem(i)} disabled={items.length === 1} className="p-2 text-red-400 hover:text-red-600 disabled:opacity-30"> <Trash2 size={20} /> </button>
+                <div key={i} className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
+                  <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-base font-extrabold text-blue-800">
+                        {i + 1}
+                      </span>
+                      <span className="text-base font-bold text-slate-800">Barang ke-{i + 1}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(i)}
+                      disabled={items.length === 1}
+                      aria-label={`Hapus barang ke-${i + 1}`}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Trash2 size={18} />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-stretch">
+                    <button
+                      type="button"
+                      onClick={() => openItemSelector(i)}
+                      aria-label={item.name ? `Ubah barang ${item.name}` : `Pilih barang ke-${i + 1}`}
+                      className={`flex min-h-[68px] w-full min-w-0 flex-1 items-center gap-2 rounded-xl border-2 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 ${
+                        item.name
+                          ? "border-green-300 bg-green-50 hover:bg-green-100"
+                          : "border-blue-300 bg-blue-50 hover:border-blue-500 hover:bg-blue-100"
+                      }`}
+                    >
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${item.name ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}>
+                        {item.name ? <CheckCircle size={24} /> : <Search size={24} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-bold uppercase tracking-wide text-slate-600">
+                          {item.name ? "Barang terpilih" : "Pilih nama barang"}
+                        </span>
+                        <span className={`mt-1 block break-words text-base font-bold ${item.name ? "text-green-900" : "text-blue-800"}`}>
+                          {item.name || "Tekan di sini untuk memilih barang"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-bold text-blue-700">{item.name ? "Ubah" : "Pilih"} ›</span>
+                    </button>
+
+                    <div className="grid w-full shrink-0 grid-cols-[minmax(0,1fr)_minmax(68px,84px)] items-end gap-2 sm:w-[220px]">
+                      <div className="min-w-0">
+                        <label htmlFor={`request-quantity-${i}`} className="mb-1.5 block text-sm font-bold text-slate-700">Jumlah barang</label>
+                        <input
+                          id={`request-quantity-${i}`}
+                          type="number"
+                          min={1}
+                          value={item.quantity}
+                          onChange={e => {
+                            const n = [...items];
+                            n[i].quantity = Math.max(1, Number(e.target.value));
+                            setItems(n);
+                          }}
+                          className="h-12 w-full rounded-xl border-2 border-slate-300 px-3 text-center text-lg font-bold text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+                        />
+                      </div>
+                      <div className="flex h-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-bold text-slate-700">
+                        {item.unit || "Satuan"}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={addItem}
+              className="flex min-h-[54px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-400 bg-white px-4 py-3 text-base font-extrabold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+            >
+              <Plus size={22} strokeWidth={2.5} />
+              Tambah Barang Lain
+            </button>
+          </section>
+
+          <aside className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                <PackagePlus size={22} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-slate-900">Ringkasan Permintaan</h3>
+                <p className="text-xs text-slate-500">Periksa kembali barang yang dipilih.</p>
+              </div>
+            </div>
+
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-blue-50 px-3 py-4">
+                <p className="text-xs font-semibold text-blue-700">Jenis barang</p>
+                <p className="mt-1 text-2xl font-extrabold text-blue-900">{items.filter(item => item.itemId).length}</p>
+              </div>
+              <div className="rounded-xl bg-indigo-50 px-3 py-4">
+                <p className="text-xs font-semibold text-indigo-700">Total jumlah</p>
+                <p className="mt-1 text-2xl font-extrabold text-indigo-900">{formatNumber(items.filter(item => item.itemId).reduce((total, item) => total + (Number(item.quantity) || 0), 0))}</p>
+              </div>
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col space-y-2">
+              <p className="text-sm font-bold text-slate-700">Barang yang dipilih</p>
+              {items.filter(item => item.itemId).length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center">
+                  <p className="text-sm font-semibold text-slate-500">Belum ada barang dipilih</p>
+                  <p className="mt-1 text-xs text-slate-400">Barang yang dipilih akan muncul di sini.</p>
+                </div>
+              ) : (
+                <div className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+                  {items.map((item, i) => item.itemId ? (
+                    <div key={`${item.itemId}-${i}`} className="flex min-h-[76px] min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-extrabold text-indigo-700">
+                          {i + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-bold text-slate-800">{item.name}</p>
+                          <p className="mt-1 text-xs text-slate-500">Jumlah: <span className="font-semibold text-slate-700">{formatNumber(item.quantity)} {item.unit}</span></p>
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => removeItem(i)} disabled={items.length === 1} aria-label={`Hapus ${item.name}`} className="shrink-0 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-30">
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ) : null)}
+                </div>
+              )}
+            </div>
+            <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">Pastikan nama barang dan jumlah sudah sesuai sebelum mengirim permintaan.</p>
+          </aside>
           </div>
 
           <div className="space-y-3">

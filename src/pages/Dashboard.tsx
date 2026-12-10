@@ -13,6 +13,7 @@ import {
   XCircle,
   ClipboardCheck,
   ShieldCheck,
+  PackagePlus,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ function formatDate(value?: string | null) {
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const [requests, setRequests] = useState<Request[]>([]);
+  const [myATKRequests, setMyATKRequests] = useState<ATKRequest[]>([]);
   const [verificationRequests, setVerificationRequests] = useState<VerificationDashboardRow[]>([]);
   const [approvalRequests, setApprovalRequests] = useState<ApprovalDashboardRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,11 @@ export default function Dashboard() {
       });
 
       setRequests(all || []);
+      setMyATKRequests(
+        (allAtkRequests || []).filter(
+          (r: ATKRequest) => Number(r.requester_id) === Number(user?.id),
+        ),
+      );
       setVerificationRequests(
         (all || []).map((request: Request) => ({
           ...request,
@@ -229,7 +236,7 @@ export default function Dashboard() {
       </div>
 
       {/* Main content */}
-      <div className="grid grid-cols-1 items-stretch gap-4">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
         {/* Pegawai biasa: ringkasan permintaan sendiri */}
         {!isPrivilegedRole && (
           <Card className="flex h-[420px] min-h-0 flex-col">
@@ -291,11 +298,93 @@ export default function Dashboard() {
           </Card>
         )}
 
+        {/* Pegawai biasa: ringkasan permohonan pengadaan sendiri */}
+        {!isPrivilegedRole && (
+          <Card className="flex h-[420px] min-h-0 flex-col">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="space-y-1">
+                <CardTitle>Permohonan Pengadaan ATK Saya</CardTitle>
+                <CardDescription>
+                  Status terbaru permohonan pengadaan yang Anda ajukan.
+                </CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" className="shrink-0" asChild>
+                <Link to="/app/atk-requests">
+                  Lihat semua
+                  <ArrowUpRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-2">
+              {myATKRequests.length > 0 ? (
+                <div>
+                  {myATKRequests.slice(0, 6).map((request, index) => (
+                    <div key={request.id}>
+                      <Link
+                        to={`/app/atk-requests/${request.id}`}
+                        className="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/50"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                            <PackagePlus className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                          <div className="min-w-0 space-y-1">
+                            <p className="truncate text-sm font-medium">
+                              {request.document_number || `Pengadaan #${request.id}`}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {formatDate(request.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge
+                          variant={
+                            request.status === "approved"
+                              ? "success"
+                              : request.status === "rejected"
+                                ? "danger"
+                                : request.status === "revision"
+                                  ? "warning"
+                                  : request.status === "verified"
+                                    ? "info"
+                                    : "warning"
+                          }
+                        >
+                          {request.status === "pending"
+                            ? "Menunggu Verifikasi"
+                            : request.status === "verified"
+                              ? "Terverifikasi"
+                              : request.status === "approved"
+                                ? "Disetujui"
+                                : request.status === "rejected"
+                                  ? "Ditolak"
+                                  : request.status === "revision"
+                                    ? "Perlu Revisi"
+                                    : request.status}
+                        </Badge>
+                      </Link>
+                      {index < Math.min(myATKRequests.length, 6) - 1 && <Separator />}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+                  <PackagePlus className="mb-3 h-8 w-8 text-muted-foreground" />
+                  <p className="text-sm font-medium">Belum ada permohonan</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Permohonan pengadaan ATK yang Anda buat akan ditampilkan di sini.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Operator/Kasubbag/Admin: antrian verifikasi */}
         {isPrivilegedRole && (
         <>
         {/* Data antrian mengikuti Verification.tsx */}
-        <Card className="flex h-[420px] min-h-0 flex-col">
+        <Card className="flex h-[390px] min-h-0 flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle>Verifikasi Permintaan ATK</CardTitle>
@@ -357,7 +446,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Data antrian mengikuti Approval.tsx */}
-        <Card className="flex h-[420px] min-h-0 flex-col">
+        <Card className="flex h-[390px] min-h-0 flex-col">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="space-y-1">
               <CardTitle>Verifikasi Pengadaan ATK</CardTitle>
@@ -425,5 +514,5 @@ export default function Dashboard() {
         )}
       </div>
     </div>
-  );
+  );``
 }
