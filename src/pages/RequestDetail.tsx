@@ -862,7 +862,7 @@ export default function RequestDetail() {
             </div>
           </div>
 
-          {/* DIGITAL VERIFICATION FOOTNOTE WITH QR CODE & SATRIA URL */}
+          {/* DIGITAL VERIFICATION FOOTNOTE WITH QR CODE & SI-ISMED URL */}
           <div className="mt-3 pt-2 border-t border-black flex items-center justify-between text-[8px] text-slate-800">
             <div className="flex items-center gap-2.5">
               <div className="border border-black p-0.5 bg-white shrink-0">

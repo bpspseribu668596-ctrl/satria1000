@@ -558,7 +558,7 @@ export default function PublicVerifyStockCard() {
                     Otentikasi Digital
                   </span>
                   <div className="font-bold text-slate-800">
-                    Sistem SATRIA BPS Kepulauan Seribu
+                    Sistem SI-ISMED BPS Kepulauan Seribu
                   </div>
                   <div className="text-[11px] text-slate-500">
                     Dicatat secara elektronik dan sah sesuai kaidah penatausahaan persediaan BMN.
@@ -593,7 +593,7 @@ export default function PublicVerifyStockCard() {
                 to="/login"
                 className="text-xs text-slate-500 hover:text-cyan-700 font-medium inline-flex items-center gap-1.5 transition-colors"
               >
-                Petugas / Pengelola BPS? Masuk ke Sistem SATRIA <ArrowRight size={14} />
+                Petugas / Pengelola BPS? Masuk ke Sistem SI-ISMED <ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -601,7 +601,7 @@ export default function PublicVerifyStockCard() {
 
         {/* Legal Disclaimer */}
         <p className="text-center text-slate-400 text-[11px] leading-relaxed">
-          Dokumen verifikasi ini diterbitkan secara otomatis melalui Sistem Informasi SATRIA
+          Dokumen verifikasi ini diterbitkan secara otomatis melalui Sistem Informasi SI-ISMED
           Badan Pusat Statistik Kepulauan Seribu dan diakui secara sah untuk keperluan
           pemeriksaan, rekonsiliasi, dan audit persediaan BMN.
         </p>

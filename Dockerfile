@@ -1,5 +1,5 @@
 # =====================================================================
-# Dockerfile Frontend SI-ISMED (SATRIA)
+# Dockerfile Frontend SI-ISMED
 # Multi-stage: build Vite -> serve dengan nginx, proxy /api -> server
 # =====================================================================
 

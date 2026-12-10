@@ -36,7 +36,7 @@ export default function QRCodeImage({ text, size = 80, className = "" }: Props) 
   return (
     <img
       src={qrSrc}
-      alt="QR Code Verifikasi SATRIA"
+      alt="QR Code Verifikasi SI-ISMED"
       style={{ width: size, height: size }}
       className={`object-contain ${className}`}
     />

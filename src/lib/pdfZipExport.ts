@@ -311,10 +311,10 @@ export function buildRequestHtml(
       </div>
       <div style="line-height: 1.25;">
         <div style="font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #000000;">
-          Verifikasi Keabsahan Naskah Dinas Elektronik • SATRIA BPS Kepulauan Seribu
+          Verifikasi Keabsahan Naskah Dinas Elektronik • SI-ISMED BPS Kepulauan Seribu
         </div>
         <div style="color: #475569; font-size: 7.5px;">
-          Dokumen ini sah dan diterbitkan secara elektronik melalui Sistem SATRIA ATK.
+          Dokumen ini sah dan diterbitkan secara elektronik melalui Sistem SI-ISMED ATK.
         </div>
         <div style="font-size: 7.5px;">
           Pindai QR Code di samping atau akses tautan verifikasi:
@@ -325,7 +325,7 @@ export function buildRequestHtml(
       </div>
     </div>
     <div style="text-align: right; font-family: monospace; font-size: 7px; color: #64748b; flex-shrink: 0;">
-      <div>SISTEM SATRIA</div>
+      <div>SISTEM SI-ISMED</div>
       <div>BPS KEPULAUAN SERIBU</div>
     </div>
   `;

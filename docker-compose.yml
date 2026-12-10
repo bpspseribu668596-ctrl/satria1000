@@ -1,5 +1,5 @@
 # =====================================================================
-# SI-ISMED (SATRIA) — Docker Compose
+# SI-ISMED — Docker Compose
 # Semua konfigurasi berada di server/.env.docker
 # (copy dari server/.env.docker.example).
 #
@@ -13,7 +13,7 @@ services:
   # ---------- Database MySQL (persisten via named volume) ----------
   db:
     image: mysql:8.0
-    container_name: satria-db
+    container_name: si-ismed-db
     restart: unless-stopped
     env_file:
       - ./server/.env.docker
@@ -35,7 +35,7 @@ services:
   # ---------- Backend API (Express) ----------
   server:
     build: ./server
-    container_name: satria-server
+    container_name: si-ismed-server
     restart: unless-stopped
     env_file:
       - ./server/.env.docker
@@ -55,7 +55,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: satria-frontend
+    container_name: si-ismed-frontend
     restart: unless-stopped
     ports:
       - "3102:80"   # <-- satu-satunya port host yang dipakai
@@ -64,4 +64,4 @@ services:
 
 volumes:
   mysql_data:
-    name: satria_mysql_data
+    name: si_ismed_mysql_data

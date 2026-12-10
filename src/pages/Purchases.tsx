@@ -681,7 +681,7 @@ export default function Purchases() {
                         {previewDuplicateCount} Dokumen sudah pernah diimport sebelumnya
                       </h4>
                       <p className="text-xs text-amber-700">
-                        Nomor dokumen yang sama sudah ada di sistem SATRIA.
+                      Nomor dokumen yang sama sudah ada di sistem SI-ISMED.
                       </p>
                     </div>
                   </div>
@@ -713,7 +713,7 @@ export default function Purchases() {
                   </div>
                   <div className="p-4">
                     <p className="text-xs text-slate-500 mb-3">
-                      Barang di bawah ini belum ada di Master ATK SATRIA. Sistem akan mendaftarkannya
+                      Barang di bawah ini belum ada di Master ATK SI-ISMED. Sistem akan mendaftarkannya
                       secara otomatis. Silakan verifikasi/sesuaikan satuan jika diperlukan:
                     </p>
                     <div className="overflow-x-auto max-h-56">

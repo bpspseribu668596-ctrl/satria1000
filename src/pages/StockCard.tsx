@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { db, type ATKItem, type InitialBalance, type User, type Purchase, type ATKRequestItem, type TransferMasuk, type TransferKeluar } from "../lib/db";
 import { Printer, FileSpreadsheet, Search, X } from "lucide-react";
-import QRCodeImage from "../components/QRCodeImage";
 import { processFifoTransactions, type RawStockTx, type CalculatedStockTx as StockTransaction } from "../lib/stockCalculations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -448,13 +447,6 @@ export default function StockCard() {
     }).format(num);
   };
 
-  const formatCurrency = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(num);
-  };
-
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "";
     return new Date(dateStr).toLocaleDateString("id-ID", {
@@ -466,289 +458,180 @@ export default function StockCard() {
 
   const handlePrint = () => window.print();
 
+  const renderStockCardForm = (item: ATKItem, rows: StockTransaction[], pageNumber: number) => {
+    const monthTotals = Array.from({ length: 12 }, (_, monthIndex) =>
+      rows.reduce((total, tx) => {
+        if (tx.isSaldoRow || !tx.date) return total;
+        const txDate = new Date(`${tx.date}T00:00:00`);
+        return txDate.getMonth() === monthIndex ? total + (Number(tx.keluarUnit) || 0) : total;
+      }, 0)
+    );
+    const totalOut = monthTotals.reduce((sum, value) => sum + value, 0);
+    const openingStock = rows.find((tx) => tx.isSaldoRow)?.saldoUnit ?? 0;
+    const endingStock = rows.length ? rows[rows.length - 1].saldoUnit : openingStock;
+    const transactionRows = rows.filter((tx) => !tx.isSaldoRow);
+    const halfLength = Math.max(14, Math.ceil(transactionRows.length / 2));
+    const leftRows = transactionRows.slice(0, halfLength);
+    const rightRows = transactionRows.slice(halfLength, halfLength * 2);
+    const padded = (list: StockTransaction[]) => [
+      ...list,
+      ...Array.from({ length: Math.max(0, halfLength - list.length) }, () => null),
+    ];
+
+    const renderLedger = (list: (StockTransaction | null)[], offset: number) => (
+      <table className="stock-ledger">
+        <colgroup>
+          <col className="col-no" /><col className="col-doc" /><col className="col-date" />
+          <col className="col-description" /><col className="col-qty" /><col className="col-qty" /><col className="col-balance" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>No.</th><th>No. Bon/Faktur</th><th>Tgl M/K</th>
+            <th>Uraian Pemasukan / Pengeluaran</th><th>Masuk<br />(M)</th><th>Keluar<br />(K)</th><th>Sisa<br />Barang</th>
+          </tr>
+          <tr className="number-row"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th></tr>
+        </thead>
+        <tbody>
+          {list.map((tx, index) => (
+            <tr key={tx ? `${tx.no}-${tx.date}-${tx.noDoc}-${offset + index}` : `blank-${offset + index}`}>
+              <td className="center">{tx ? (tx.no || offset + index + 1) : ''}</td>
+              <td>{tx?.noDoc || ''}</td>
+              <td className="center">{tx ? formatDate(tx.date) : ''}</td>
+              <td>{tx?.keterangan || ''}</td>
+              <td className="number">{tx && tx.masukUnit ? formatNumber(tx.masukUnit) : ''}</td>
+              <td className="number">{tx && tx.keluarUnit ? formatNumber(tx.keluarUnit) : ''}</td>
+              <td className="number">{tx ? formatNumber(tx.saldoUnit) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot><tr><td colSpan={4} className="total-label">JUMLAH (dipindahkan)</td><td></td><td></td><td></td></tr></tfoot>
+      </table>
+    );
+
+    return (
+      <section className="stock-card-page" key={`${item.id}-${pageNumber}`}>
+        <header className="stock-card-header">
+          <div className="bps-brand">
+            <img src="/bpslogo.svg" alt="Logo BPS" className="bps-logo" />
+            <div><strong>BADAN PUSAT STATISTIK</strong><br /><strong>KABUPATEN KEPULAUAN SERIBU</strong></div>
+          </div>
+          <div className="stock-card-title">KARTU PERSEDIAAN BARANG PAKAI (ATK)</div>
+          <div className="stock-meta">
+            <div className="meta-left">
+              <div><span>Nama Barang</span><b>{item.name}</b></div>
+              <div><span>Kode Barang</span><b>{item.item_code || '-'}</b></div>
+              <div><span>Satuan Barang</span><b>{item.unit}</b></div>
+            </div>
+            <div className="meta-right">
+              <div><span>Halaman</span><b>{pageNumber}</b></div>
+              <div><span>Proyek/Rutin</span><b>Proyek</b></div>
+              <div><span>Tahun</span><b>{dateFrom ? dateFrom.slice(0, 4) : new Date().getFullYear()}</b></div>
+            </div>
+          </div>
+        </header>
+
+        <table className="monthly-summary">
+          <thead>
+            <tr><th colSpan={12}>Banyaknya Pengeluaran Tiap-tiap Bulan</th><th rowSpan={2}>Jumlah<br />Pengeluaran</th><th rowSpan={2}>Stock Awal<br />Tahun Lalu</th><th rowSpan={2}>Stock Akhir</th></tr>
+            <tr>{['Jan...', 'Feb...', 'Mar...', 'Apr...', 'Mei...', 'Jun...', 'Jul...', 'Agst...', 'Sept...', 'Okt...', 'Nov...', 'Des...'].map((month) => <th key={month}>{month}</th>)}</tr>
+          </thead>
+          <tbody><tr>{monthTotals.map((value, index) => <td key={index}>{value || ''}</td>)}<td>{totalOut}</td><td>{formatNumber(openingStock)}</td><td>{formatNumber(endingStock)}</td></tr></tbody>
+        </table>
+
+        <div className="ledger-columns">
+          {renderLedger(padded(leftRows), 0)}
+          {renderLedger(padded(rightRows), halfLength)}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-5">
       <Card className="print:hidden">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-primary" />
-            Kartu Kendali Persediaan
-          </CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><FileSpreadsheet className="h-5 w-5 text-primary" />Kartu Persediaan Barang Pakai (ATK)</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="md:col-span-2 relative" ref={dropdownRef}>
               <Label className="mb-1.5 block">Cari Nama Barang</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder={selectedItemId ? atkItems.find(i => i.id === selectedItemId)?.name : "Ketik minimal 3 huruf..."}
-                  value={searchQuery}
-                  onFocus={() => setIsDropdownOpen(true)}
-                  onChange={(e) => { setSearchQuery(e.target.value); setIsDropdownOpen(true); }}
-                  className="pl-9 pr-9"
-                />
-                {(searchQuery || selectedItemId) && (
-                  <button onClick={() => { setSelectedItemId(null); setSearchQuery(""); }}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-destructive">
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+                <Input type="text" placeholder={selectedItemId ? atkItems.find(i => i.id === selectedItemId)?.name : "Ketik minimal 3 huruf..."} value={searchQuery}
+                  onFocus={() => setIsDropdownOpen(true)} onChange={(e) => { setSearchQuery(e.target.value); setIsDropdownOpen(true); }} className="pl-9 pr-9" />
+                {(searchQuery || selectedItemId) && <button onClick={() => { setSelectedItemId(null); setSearchQuery(''); }} className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
               </div>
-              {isDropdownOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-xl max-h-60 overflow-y-auto">
-                  {filteredItems.length === 0 ? (
-                    <div className="p-4 text-center text-muted-foreground italic text-sm">Barang tidak ditemukan</div>
-                  ) : filteredItems.map((item) => (
-                    <div key={item.id} onClick={() => { setSelectedItemId(item.id!); setSearchQuery(""); setIsDropdownOpen(false); }}
-                      className={`px-4 py-2.5 cursor-pointer hover:bg-muted flex flex-col ${selectedItemId === item.id ? "bg-muted" : ""}`}>
-                      <span className="font-semibold text-sm">{item.name}</span>
-                      <span className="text-xs text-muted-foreground">{item.item_code || "Tanpa Kode"} • {item.unit}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {isDropdownOpen && <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-xl max-h-60 overflow-y-auto">
+                {filteredItems.length === 0 ? <div className="p-4 text-center text-muted-foreground italic text-sm">Barang tidak ditemukan</div> : filteredItems.map((item) =>
+                  <div key={item.id} onClick={() => { setSelectedItemId(item.id!); setSearchQuery(''); setIsDropdownOpen(false); }} className={`px-4 py-2.5 cursor-pointer hover:bg-muted flex flex-col ${selectedItemId === item.id ? 'bg-muted' : ''}`}>
+                    <span className="font-semibold text-sm">{item.name}</span><span className="text-xs text-muted-foreground">{item.item_code || 'Tanpa Kode'} • {item.unit}</span>
+                  </div>)}
+              </div>}
             </div>
-            <div>
-              <Label className="mb-1.5 block">Dari Tanggal</Label>
-              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-            </div>
-            <div>
-              <Label className="mb-1.5 block">Sampai Tanggal</Label>
-              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-            </div>
+            <div><Label className="mb-1.5 block">Dari Tanggal</Label><Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} /></div>
+            <div><Label className="mb-1.5 block">Sampai Tanggal</Label><Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} /></div>
           </div>
           <div className="flex gap-3 flex-wrap">
-            <Button onClick={loadStockCard} disabled={!selectedItemId || loading}>
-              {loading
-                ? <><div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Memuat...</>
-                : <><FileSpreadsheet className="mr-2 h-4 w-4" />Tampilkan</>}
-            </Button>
-            <Button variant="outline" onClick={handlePrintAll} disabled={loading}>
-              <Printer className="mr-2 h-4 w-4" /> Cetak Semua
-            </Button>
-            {transactions.length > 0 && (
-              <Button variant="secondary" onClick={handlePrint}>
-                <Printer className="mr-2 h-4 w-4" /> Cetak / Print
-              </Button>
-            )}
+            <Button onClick={loadStockCard} disabled={!selectedItemId || loading}>{loading ? 'Memuat...' : <><FileSpreadsheet className="mr-2 h-4 w-4" />Tampilkan</>}</Button>
+            <Button variant="outline" onClick={handlePrintAll} disabled={loading}><Printer className="mr-2 h-4 w-4" />Cetak Semua</Button>
+            {transactions.length > 0 && <Button variant="secondary" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" />Cetak / Print</Button>}
           </div>
         </CardContent>
       </Card>
 
-      {transactions.length > 0 && selectedItem && !isPrintingAll && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden print:border-none print:rounded-none shadow-sm card-container">
-          <div className="p-6 text-center border-b border-slate-200 bg-cyan-50 print:bg-cyan-50 print:p-2">
-            <h2 className="text-xl font-bold text-slate-800 print:text-base"> KARTU KENDALI PERSEDIAAN </h2>
-            <p className="text-sm text-slate-600 print:text-xs"> PERIODE {formatDate(dateFrom)} S/D {formatDate(dateTo)} </p>
-          </div>
-          <div className="p-4 grid grid-cols-2 gap-4 text-[10px] border-b border-slate-200 print:p-2 print:text-[8.5px] print:leading-tight">
-            <div>
-              <p><strong>NAMA UAKPB</strong>: BADAN PUSAT STATISTIK KEPULAUAN SERIBU</p>
-              <p><strong>KODE UAKPB</strong>: 054.01.0100.539164</p>
-              <p><strong>METODE PENCATATAN</strong>: PERPETUAL</p>
-              <p><strong>METODE PENILAIAN</strong>: FIFO</p>
-            </div>
-            <div className="text-right">
-              <p><strong>KODE BARANG</strong>: {selectedItem.item_code || "-"}</p>
-              <p><strong>NAMA BARANG</strong>: {selectedItem.name.toUpperCase()}</p>
-              <p><strong>SATUAN</strong>: {selectedItem.unit.toUpperCase()}</p>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[9px] border-collapse print:text-[8px]">
-              <thead className="bg-cyan-100">
-                <tr>
-                  <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-6 print:py-0.5">No</th>
-                  <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-14 print:py-0.5">Tgl Dok</th>
-                  <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-14 print:py-0.5">Tgl Buku</th>
-                  <th rowSpan={2} className="border border-slate-300 px-1 py-1 print:py-0.5">Keterangan</th>
-                  <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-20 print:py-0.5">No Dok</th>
-                  <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Masuk</th>
-                  <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Keluar</th>
-                  <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Saldo</th>
-                </tr>
-                <tr className="bg-cyan-100 font-bold">
-                  <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                  <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                  <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((tx, idx) => (
-                  <tr key={idx} className={tx.isSaldoRow ? "bg-cyan-50 font-bold" : "hover:bg-slate-50"}>
-                    <td className="border border-slate-300 px-1 py-1 text-center print:py-0.5">{tx.no || ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-center print:py-0.5">{tx.isSaldoRow ? "" : formatDate(tx.docDate || tx.date)}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-center font-medium print:py-0.5">{formatDate(tx.date)}</td>
-                    <td className="border border-slate-300 px-1 py-1 print:py-0.5">{tx.keterangan}</td>
-                    <td className="border border-slate-300 px-1 py-1 print:py-0.5">{tx.noDoc}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukUnit ? formatNumber(tx.masukUnit) : (tx.isSaldoRow ? "" : "0")}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukHarga ? formatCurrency(tx.masukHarga) : ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukJumlah ? formatCurrency(tx.masukJumlah) : ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarUnit ? formatNumber(tx.keluarUnit) : (tx.isSaldoRow ? "" : "0")}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarHarga ? formatCurrency(tx.keluarHarga) : ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarJumlah ? formatCurrency(tx.keluarJumlah) : ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right font-bold print:py-0.5">{formatNumber(tx.saldoUnit)}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.saldoHarga ? formatCurrency(tx.saldoHarga) : ""}</td>
-                    <td className="border border-slate-300 px-1 py-1 text-right font-bold text-cyan-700 print:py-0.5">{tx.saldoJumlah ? formatCurrency(tx.saldoJumlah) : "0"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* FOOTER PENGESAHAN & QR CODE VERIFIKASI RESMI KARTU KENDALI */}
-          <div className="p-4 bg-white border-t border-slate-200 print:border-slate-300 print:p-1.5 print:mt-1">
-            <div className="flex items-center justify-between text-[9px] print:text-[8px]">
-              {/* Bagian Kiri: QR Code & Link Verifikasi */}
-              <div className="flex items-center gap-2.5">
-                <div className="border border-slate-300 p-0.5 bg-white shrink-0">
-                  <QRCodeImage
-                    text={`${window.location.origin}/verify/stock-card/${selectedItem.id}${dateFrom ? `?from=${dateFrom}&to=${dateTo}` : ""}`}
-                    size={42}
-                  />
-                </div>
-                <div className="space-y-0.5 leading-tight text-slate-700">
-                  <div className="font-bold uppercase tracking-wider text-black text-[8px]">
-                    Otentikasi Kartu Kendali Digital &bull; SATRIA BPS Kepulauan Seribu
-                  </div>
-                  <div className="text-[7.5px]">
-                    Kartu Kendali Persediaan ini dicatat dan diverifikasi secara elektronik melalui Sistem SATRIA ATK.
-                  </div>
-                  <div className="text-[7.5px]">
-                    Pindai QR Code atau akses tautan:{" "}
-                    <span className="font-mono font-semibold text-blue-700 underline">
-                      {`${window.location.origin}/verify/stock-card/${selectedItem.id}${dateFrom ? `?from=${dateFrom}&to=${dateTo}` : ""}`}
-                    </span>
-                  </div>
-                  <div className="text-[7px] text-slate-500 font-mono">
-                    Dicetak: {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {printBatch.length > 0 && (
-        <div className="hidden print:block space-y-8 bg-white print:bg-white print:p-0">
-          {printBatch.map((batch, batchIdx) => (
-            <div key={batchIdx} className="page-break bg-white p-6 border-b border-slate-200 print:border-none print:p-0 card-container">
-              <div className="text-center border-b border-slate-200 bg-cyan-50 p-4 print:bg-cyan-50 print:p-2">
-                <h2 className="text-xl font-bold text-slate-800 print:text-base"> KARTU KENDALI PERSEDIAAN </h2>
-                <p className="text-sm text-slate-600 print:text-xs"> PERIODE {formatDate(dateFrom)} S/D {formatDate(dateTo)} </p>
-              </div>
-              <div className="p-4 grid grid-cols-2 gap-4 text-[10px] border-b border-slate-200 print:p-2 print:text-[8.5px] print:leading-tight">
-                <div>
-                  <p><strong>NAMA UAKPB</strong>: BADAN PUSAT STATISTIK KEPULAUAN SERIBU</p>
-                  <p><strong>KODE UAKPB</strong>: 054.01.0100.539164</p>
-                  <p><strong>METODE PENCATATAN</strong>: PERPETUAL</p>
-                  <p><strong>METODE PENILAIAN</strong>: FIFO</p>
-                </div>
-                <div className="text-right">
-                  <p><strong>KODE BARANG</strong>: {batch.item.item_code || "-"}</p>
-                  <p><strong>NAMA BARANG</strong>: {batch.item.name.toUpperCase()}</p>
-                  <p><strong>SATUAN</strong>: {batch.item.unit.toUpperCase()}</p>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-[9px] border-collapse print:text-[8px]">
-                  <thead className="bg-cyan-100">
-                    <tr>
-                      <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-6 print:py-0.5">No</th>
-                      <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-14 print:py-0.5">Tgl Dok</th>
-                      <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-14 print:py-0.5">Tgl Buku</th>
-                      <th rowSpan={2} className="border border-slate-300 px-1 py-1 print:py-0.5">Keterangan</th>
-                      <th rowSpan={2} className="border border-slate-300 px-1 py-1 w-20 print:py-0.5">No Dok</th>
-                      <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Masuk</th>
-                      <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Keluar</th>
-                      <th colSpan={3} className="border border-slate-300 px-1 py-1 bg-cyan-200 print:py-0.5">Saldo</th>
-                    </tr>
-                    <tr className="bg-cyan-100 font-bold">
-                      <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                      <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                      <th className="border border-slate-300 px-1 py-1 print:py-0.5">U</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Harga</th><th className="border border-slate-300 px-1 py-1 print:py-0.5">Jumlah</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {batch.transactions.map((tx, idx) => (
-                      <tr key={idx} className={tx.isSaldoRow ? "bg-cyan-50 font-bold" : "hover:bg-slate-50"}>
-                        <td className="border border-slate-300 px-1 py-1 text-center print:py-0.5">{tx.no || ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-center print:py-0.5">{tx.isSaldoRow ? "" : formatDate(tx.docDate || tx.date)}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-center font-medium print:py-0.5">{formatDate(tx.date)}</td>
-                        <td className="border border-slate-300 px-1 py-1 print:py-0.5">{tx.keterangan}</td>
-                        <td className="border border-slate-300 px-1 py-1 print:py-0.5">{tx.noDoc}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukUnit ? formatNumber(tx.masukUnit) : (tx.isSaldoRow ? "" : "0")}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukHarga ? formatCurrency(tx.masukHarga) : ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.masukJumlah ? formatCurrency(tx.masukJumlah) : ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarUnit ? formatNumber(tx.keluarUnit) : (tx.isSaldoRow ? "" : "0")}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarHarga ? formatCurrency(tx.keluarHarga) : ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.keluarJumlah ? formatCurrency(tx.keluarJumlah) : ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right font-bold print:py-0.5">{formatNumber(tx.saldoUnit)}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right print:py-0.5">{tx.saldoHarga ? formatCurrency(tx.saldoHarga) : ""}</td>
-                        <td className="border border-slate-300 px-1 py-1 text-right font-bold text-cyan-700 print:py-0.5">{tx.saldoJumlah ? formatCurrency(tx.saldoJumlah) : "0"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* FOOTER PENGESAHAN & QR CODE VERIFIKASI RESMI BATCH */}
-              <div className="mt-4 pt-2 border-t border-slate-300 print:p-1.5 print:mt-1">
-                <div className="flex items-center justify-between text-[9px] print:text-[8px]">
-                  <div className="flex items-center gap-2.5">
-                    <div className="border border-slate-300 p-0.5 bg-white shrink-0">
-                      <QRCodeImage
-                        text={`${window.location.origin}/verify/stock-card/${batch.item.id}${dateFrom ? `?from=${dateFrom}&to=${dateTo}` : ""}`}
-                        size={42}
-                      />
-                    </div>
-                    <div className="space-y-0.5 leading-tight text-slate-700">
-                      <div className="font-bold uppercase tracking-wider text-black text-[8px]">
-                        Otentikasi Kartu Kendali Digital &bull; SATRIA BPS Kepulauan Seribu
-                      </div>
-                      <div className="text-[7.5px]">
-                        Kartu Kendali Persediaan ini dicatat dan diverifikasi secara elektronik melalui Sistem SATRIA ATK.
-                      </div>
-                      <div className="text-[7.5px]">
-                        Pindai QR Code atau akses tautan:{" "}
-                        <span className="font-mono font-semibold text-blue-700 underline">
-                          {`${window.location.origin}/verify/stock-card/${batch.item.id}${dateFrom ? `?from=${dateFrom}&to=${dateTo}` : ""}`}
-                        </span>
-                      </div>
-                      <div className="text-[7px] text-slate-500 font-mono">
-                        Dicetak: {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {transactions.length === 0 && !loading && (
-        <Card className="print:hidden">
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <FileSpreadsheet className="mb-3 h-12 w-12 text-muted-foreground/40" />
-            <p className="text-muted-foreground">Pilih barang dan klik "Tampilkan" untuk melihat kartu kendali</p>
-          </CardContent>
-        </Card>
-      )}
+      {transactions.length > 0 && selectedItem && !isPrintingAll && renderStockCardForm(selectedItem, transactions, 1)}
+      {printBatch.length > 0 && <div className="print-batch hidden print:block">{printBatch.map((batch, index) => renderStockCardForm(batch.item, batch.transactions, index + 1))}</div>}
+      {transactions.length === 0 && !loading && <Card className="print:hidden"><CardContent className="flex flex-col items-center justify-center py-16 text-center"><FileSpreadsheet className="mb-3 h-12 w-12 text-muted-foreground/40" /><p className="text-muted-foreground">Pilih barang dan klik "Tampilkan" untuk melihat kartu persediaan</p></CardContent></Card>}
 
       <style>{`
-        @page {
-          size: A4 landscape;
-          margin: 6mm 8mm;
-        }
+        .stock-card-page { background:#fff; color:#111; width:100%; max-width:1100px; margin:0 auto; padding:24px; border:1px solid #d1d5db; font-family:Arial,sans-serif; }
+        .stock-card-header { position:relative; margin-bottom:18px; }
+        .bps-brand { display:flex; align-items:center; gap:9px; font-size:10px; line-height:1.55; font-style:italic; }
+        .bps-logo { width:48px; height:42px; object-fit:contain; flex:0 0 auto; }
+        .stock-card-title { position:absolute; top:4px; left:36%; width:64%; text-align:center; font-weight:700; font-size:14px; }
+        .stock-meta { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:10px 0 16px 29%; font-size:11px; }
+        .stock-meta > div { display:grid; gap:4px; }
+        .stock-meta > div > div { display:grid; grid-template-columns:105px 1fr; gap:8px; }
+        .stock-meta span { white-space:nowrap; }
+        .stock-meta b { font-weight:500; border-bottom:1px dotted #333; min-height:15px; padding-left:4px; }
+        .monthly-summary,.stock-ledger { border-collapse:collapse; width:100%; table-layout:fixed; }
+        .monthly-summary { margin-bottom:26px; font-size:10px; }
+        .monthly-summary th,.monthly-summary td,.stock-ledger th,.stock-ledger td { border:1px solid #555; padding:5px 3px; }
+        .monthly-summary thead th { text-align:center; font-weight:500; }
+        .monthly-summary tbody td { height:30px; text-align:center; }
+        .ledger-columns { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+        .stock-ledger { font-size:9px; }
+        .stock-ledger + .stock-ledger { border-left:2px solid #333; }
+        .stock-ledger th { text-align:center; vertical-align:middle; font-weight:700; height:34px; }
+        .stock-ledger .number-row th { height:18px; font-weight:400; font-size:8px; }
+        .stock-ledger td { height:23px; overflow:hidden; text-overflow:clip; white-space:nowrap; }
+        .stock-ledger th { white-space:nowrap; }
+        .stock-ledger td:nth-child(2), .stock-ledger td:nth-child(3) { white-space:nowrap; }
+        .stock-ledger .center { text-align:center; }
+        .stock-ledger .number { text-align:right; }
+        .stock-ledger td:nth-child(5),.stock-ledger td:nth-child(6),.stock-ledger td:nth-child(7) { text-align:center; }
+        .stock-ledger .col-no { width:5%; }.stock-ledger .col-doc { width:22%; }.stock-ledger .col-date { width:12%; }
+        .stock-ledger .col-description { width:37%; }.stock-ledger .col-qty,.stock-ledger .col-balance { width:8%; }
+        .stock-ledger tfoot td { height:38px; font-weight:700; text-align:center; }
+        .stock-ledger .total-label { text-align:center; }
+        @page { size:A4 landscape; margin:8mm; }
         @media print {
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .print\\:hidden { display: none !important; }
-          .page-break { page-break-after: always; break-after: page; }
-          .card-container { break-inside: avoid !important; page-break-inside: avoid !important; }
+          body { background:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+          .print\\:hidden { display:none !important; }
+          .stock-card-page { width:100%; max-width:none; margin:0; padding:0; border:0; break-after:page; page-break-after:always; }
+          .stock-card-page:last-child { break-after:auto; page-break-after:auto; }
+          .stock-card-title { font-size:12px; }
+          .bps-brand { font-size:8px; }
+          .bps-logo { width:42px; height:36px; }
+          .stock-meta { font-size:9px; margin-top:7px; margin-bottom:12px; }
+          .monthly-summary { font-size:8px; margin-bottom:18px; }
+          .monthly-summary th,.monthly-summary td { padding:4px 1px; }
+          .monthly-summary tbody td { height:25px; }
+          .stock-ledger { font-size:7px; }
+          .stock-ledger th { height:30px; padding:3px 1px; font-size:6.8px; }
+          .stock-ledger td:nth-child(2), .stock-ledger td:nth-child(3) { font-size:inherit; letter-spacing:normal; }
+          .stock-ledger .number-row th { height:15px; }
+          .stock-ledger td { height:20px; padding:2px 1px; }
+          .stock-ledger tfoot td { height:30px; }
         }
       `}</style>
     </div>

@@ -28,7 +28,7 @@ const pool = mysql.createPool({
 });
 
 // --- AUTENTIKASI JWT ---
-const JWT_SECRET = process.env.JWT_SECRET || "satria_dev_secret_ganti_di_env";
+const JWT_SECRET = process.env.JWT_SECRET || "si_ismed_dev_secret_ganti_di_env";
 const TOKEN_EXPIRES = "12h";
 
 function signToken(user, role) {
@@ -362,16 +362,29 @@ async function initializeDatabase() {
   }
 }
 
-// Test connection and initialize
-pool.getConnection()
-  .then(conn => {
-    console.log("Connected to MySQL database!");
-    conn.release();
-    initializeDatabase();
-  })
-  .catch(err => {
-    console.error("Error connecting to database:", err);
-  });
+// Test connection and initialize — retry sampai MySQL siap
+async function connectWithRetry(maxRetries = 15, delayMs = 3000) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const conn = await pool.getConnection();
+      console.log("Connected to MySQL database!");
+      conn.release();
+      await initializeDatabase();
+      return;
+    } catch (err) {
+      console.error(`Database connection attempt ${attempt}/${maxRetries} failed:`, err.message);
+      if (attempt < maxRetries) {
+        console.log(`Retrying in ${delayMs / 1000}s...`);
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+      } else {
+        console.error("Could not connect to database after all retries. Exiting.");
+        process.exit(1);
+      }
+    }
+  }
+}
+
+connectWithRetry();
 
 // --- AUTH ROUTE ---
 app.post(["/api/login", "/login"], async (req, res) => {
@@ -563,6 +576,65 @@ app.get(["/api/public/verify/stock-card/:itemId", "/public/verify/stock-card/:it
   } catch (err) {
     console.error("Public verify stock-card error:", err);
     res.status(500).json({ error: "Server error" });
+  }
+});
+
+// --- BACKUP DATABASE (admin only) ---
+app.get(["/api/admin/backup-db", "/admin/backup-db"], requireAuth, async (req, res) => {
+  let role = req.user.role;
+  if (!Array.isArray(role)) {
+    try { role = JSON.parse(role); } catch { role = [role]; }
+  }
+  if (!role.includes("admin")) {
+    return res.status(403).json({ error: "Akses ditolak. Hanya admin yang dapat melakukan backup." });
+  }
+
+  try {
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+    const filename  = `backup_si-ismed_${timestamp}.sql`;
+
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+
+    const dbName = process.env.DB_NAME || "";
+    let dump = `-- SI-ISMED Database Backup\n-- Generated: ${new Date().toISOString()}\n-- Database: ${dbName}\n\nSET FOREIGN_KEY_CHECKS=0;\n\n`;
+
+    // Ambil semua tabel
+    const [tables] = await pool.query("SHOW TABLES");
+    const tableKey = Object.keys(tables[0])[0]; // "Tables_in_<dbname>"
+
+    for (const row of tables) {
+      const tableName = row[tableKey];
+
+      // DDL: CREATE TABLE
+      const [[createRow]] = await pool.query(`SHOW CREATE TABLE \`${tableName}\``);
+      const createSQL = createRow["Create Table"];
+      dump += `-- Table: ${tableName}\nDROP TABLE IF EXISTS \`${tableName}\`;\n${createSQL};\n\n`;
+
+      // Data: INSERT rows
+      const [rows] = await pool.query(`SELECT * FROM \`${tableName}\``);
+      if (rows.length > 0) {
+        const cols = Object.keys(rows[0]).map(c => `\`${c}\``).join(", ");
+        const values = rows.map(r =>
+          "(" + Object.values(r).map(v => {
+            if (v === null || v === undefined) return "NULL";
+            if (typeof v === "number") return v;
+            if (v instanceof Date) return `'${v.toISOString().slice(0, 19).replace("T", " ")}'`;
+            return `'${String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\r/g, "\\r")}'`;
+          }).join(", ") + ")"
+        ).join(",\n");
+        dump += `INSERT INTO \`${tableName}\` (${cols}) VALUES\n${values};\n\n`;
+      }
+    }
+
+    dump += `SET FOREIGN_KEY_CHECKS=1;\n`;
+
+    res.send(dump);
+  } catch (err) {
+    console.error("Backup error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Gagal backup: " + err.message });
+    }
   }
 });
 

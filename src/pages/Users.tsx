@@ -3,7 +3,7 @@ import { db, type User, hashPassword } from "../lib/db";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { Plus, Trash2, Edit, Upload, Download } from "lucide-react";
+import { Plus, Trash2, Edit, Upload, Download, Database } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,7 +98,43 @@ export default function Users() {
     loadData();
   };
 
+  const [backingUp, setBackingUp] = useState(false);
+
   const excelInputRef = useRef<HTMLInputElement>(null);
+
+  const handleBackupDb = async () => {
+    setBackingUp(true);
+    try {
+      const session = JSON.parse(localStorage.getItem("atk_session") || "null");
+      const token = session?.token || "";
+      const apiBase = import.meta.env.DEV ? "http://localhost:5000/api" : "/api";
+
+      const res = await fetch(`${apiBase}/admin/backup-db`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Gagal backup" }));
+        await alert(err.error || "Gagal backup database");
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+      a.href = url;
+      a.download = `backup_si-ismed_${timestamp}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      await alert("Gagal backup: " + (err as Error).message);
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
+
 
   const handleExport = () => {
     const data = users.map((u) => ({
@@ -176,6 +212,10 @@ export default function Users() {
           </Button>
           <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" /> Export Excel
+          </Button>
+          <Button variant="outline" onClick={handleBackupDb} disabled={backingUp}>
+            <Database className="mr-2 h-4 w-4" />
+            {backingUp ? "Memproses..." : "Backup Database"}
           </Button>
           <Button onClick={() => setShowModal(true)}>
             <Plus className="mr-2 h-4 w-4" /> Tambah Pengguna

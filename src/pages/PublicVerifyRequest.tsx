@@ -314,13 +314,13 @@ export default function PublicVerifyRequest() {
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
               <span className="text-[11px] text-slate-400 font-medium">
-                Sistem SATRIA &bull; Badan Pusat Statistik
+                Sistem SI-ISMED &bull; Badan Pusat Statistik
               </span>
               <Link
                 to={`/app/request/${request.id}`}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-200 transition-all active:scale-95"
               >
-                Buka di Aplikasi SATRIA <ExternalLink size={14} />
+                Buka di Aplikasi SI-ISMED <ExternalLink size={14} />
               </Link>
             </div>
           </div>

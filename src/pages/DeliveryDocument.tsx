@@ -189,13 +189,14 @@ export default function DeliveryDocument() {
             </tbody>
           </table>
 
-          {/* TANGGAL PENYERAHAN */}
-          <p className="text-sm text-right mt-5 mb-8">
-            {city}, {formatDate(deliveryDate)}
-          </p>
+          {/* TANGGAL PENYERAHAN DAN TANDA TANGAN */}
+          <div className="delivery-signature-block">
+            <p className="text-sm text-right mt-5 mb-8">
+              {city}, {formatDate(deliveryDate)}
+            </p>
 
-          {/* TANDA TANGAN */}
-          <div className="grid grid-cols-2 gap-10 mt-2">
+            {/* TANDA TANGAN */}
+            <div className="grid grid-cols-2 gap-10 mt-2">
             {/* PENERIMA */}
             <div className="text-center">
               <p className="text-sm font-bold">Yang Menerima</p>
@@ -241,6 +242,7 @@ export default function DeliveryDocument() {
               </p>
             </div>
           </div>
+          </div>
         </div>
       </div>
 
@@ -265,16 +267,16 @@ export default function DeliveryDocument() {
           html,
           body,
           #root {
-            width: 210mm !important;
-            height: 297mm !important;
-            min-height: 297mm !important;
+            width: auto !important;
+            height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: #ffffff !important;
           }
 
-          /* Sembunyikan seluruh halaman aplikasi, lalu tampilkan hanya dokumen */
+          /* Sembunyikan aplikasi, lalu tampilkan hanya dokumen. */
           body * {
             visibility: hidden !important;
           }
@@ -284,33 +286,58 @@ export default function DeliveryDocument() {
             visibility: visible !important;
           }
 
+          /* Tinggi otomatis agar dokumen dapat berlanjut ke halaman berikutnya. */
           #delivery-doc {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
+            position: static !important;
             display: block !important;
             width: 210mm !important;
-            height: 297mm !important;
+            height: auto !important;
             min-height: 297mm !important;
-            max-height: 297mm !important;
+            max-height: none !important;
             max-width: none !important;
             box-sizing: border-box !important;
             margin: 0 !important;
             padding: 12mm 15mm !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: #ffffff !important;
             color: #000000 !important;
             border: 0 !important;
             border-radius: 0 !important;
             box-shadow: none !important;
-            page-break-before: avoid !important;
-            page-break-after: avoid !important;
-            page-break-inside: avoid !important;
-            break-before: avoid-page !important;
-            break-after: avoid-page !important;
-            break-inside: avoid-page !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+
+          #delivery-doc table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+
+          /* Ulangi judul kolom pada setiap halaman lanjutan. */
+          #delivery-doc thead {
+            display: table-header-group !important;
+          }
+
+          #delivery-doc tfoot {
+            display: table-footer-group !important;
+          }
+
+          #delivery-doc tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          .delivery-signature-block {
+            page-break-inside: avoid !important;
+            break-inside: avoid-page !important;
+          }
+
+          #delivery-doc img {
+            max-width: 100% !important;
           }
 
           #delivery-doc * {

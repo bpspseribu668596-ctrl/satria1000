@@ -31,13 +31,13 @@ docker compose up -d --build
 - Build pertama memakan waktu beberapa menit (install dependensi + build frontend).
 - Cek status: `docker compose ps` (ketiganya harus `running`/`healthy`).
 - Buka `http://localhost:3102` (di komputer itu) atau `http://<IP-server>:3102` (dari komputer lain di jaringan).
-- MySQL pertama kali start ± 20–30 detik (healthcheck); `satria-server` otomatis menunggu, lalu membuat tabel + seed user default.
+- MySQL pertama kali start ± 20–30 detik (healthcheck); `si-ismed-server` otomatis menunggu, lalu membuat tabel + seed user default.
 
 Login default (seed saat database masih kosong): `alfhonso/admin123` (admin), `taufan/kasubbag123` (kasubbag), `irvan/operator123` (operator), user lain `user123`.
 
 ## 4. Data Persisten
 
-Semua data aplikasi tersimpan di named volume `satria_mysql_data`. `docker compose down` **TIDAK** menghapus data. Data hanya hilang jika volume dihapus (`docker volume rm satria_mysql_data`) — jangan lakukan kecuali memang mau reset data.
+Semua data aplikasi tersimpan di named volume `si_ismed_mysql_data`. `docker compose down` **TIDAK** menghapus data. Data hanya hilang jika volume dihapus (`docker volume rm si_ismed_mysql_data`) — jangan lakukan kecuali memang mau reset data.
 
 ## 5. Menjalankan di Komputer Lain
 
@@ -66,11 +66,13 @@ Tidak ada langkah migrasi manual: tabel, migrasi kolom, dan seed user dijalankan
 ## 7. Backup / Restore Database
 
 ```bash
-# Backup
-docker compose exec db sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" satria1000_atk' > backup_satria.sql
+# Backup (via tombol di UI: login sebagai admin → Kelola Pengguna → Backup Database)
+
+# Backup manual via terminal
+docker compose exec db sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" si_ismed_atk' > backup_si-ismed.sql
 
 # Restore
-docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" satria1000_atk' < backup_satria.sql
+docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" si_ismed_atk' < backup_si-ismed.sql
 ```
 
 ## 8. Akses Database dari Host (opsional)
@@ -79,7 +81,7 @@ Buka komentar `ports: - "3322:3306"` pada service `db` di `docker-compose.yml`, 
 
 ## 9. Catatan Teknis
 
-- Frontend di-serve nginx; request `/api/*` di-proxy ke `satria-server:5000`. Kode frontend tidak berubah (produksi memang memakai path relatif `/api`).
+- Frontend di-serve nginx; request `/api/*` di-proxy ke `si-ismed-server:5000`. Kode frontend tidak berubah (produksi memang memakai path relatif `/api`).
 - `client_max_body_size 60m` di `docker/nginx.conf` — wajib, karena upload tanda tangan/berita acara base64 bisa besar (server limit 50mb).
 - Jika port 3102 ternyata sudah terpakai di host, ubah di `docker-compose.yml`: `ports: - "3103:80"` dst. — tidak ada konflik dengan 3101.
 - Gambar `mysql:8.0`, `node:20-alpine`, `nginx:1.27-alpine` di-pull dari Docker Hub.
