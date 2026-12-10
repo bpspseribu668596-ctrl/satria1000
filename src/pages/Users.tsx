@@ -1,10 +1,9 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { db, type User, hashPassword } from "../lib/db";
 import { BAGIAN_OPTIONS } from "../lib/workUnits";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
-import { Plus, Trash2, Edit, Upload, Download, Database } from "lucide-react";
-import * as XLSX from "xlsx";
+import { Plus, Trash2, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -98,95 +97,6 @@ export default function Users() {
     loadData();
   };
 
-  const [backingUp, setBackingUp] = useState(false);
-
-  const excelInputRef = useRef<HTMLInputElement>(null);
-
-  const handleBackupDb = async () => {
-    setBackingUp(true);
-    try {
-      const session = JSON.parse(localStorage.getItem("atk_session") || "null");
-      const token = session?.token || "";
-      const apiBase = import.meta.env.DEV ? "http://localhost:5000/api" : "/api";
-
-      const res = await fetch(`${apiBase}/admin/backup-db`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Gagal backup" }));
-        await alert(err.error || "Gagal backup database");
-        return;
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
-      a.href = url;
-      a.download = `backup_si-ismed_${timestamp}.sql`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      await alert("Gagal backup: " + (err as Error).message);
-    } finally {
-      setBackingUp(false);
-    }
-  };
-
-
-
-  const handleExport = () => {
-    const data = users.map((u) => ({
-      NIP: u.nip, NAMA: u.name, ROLE: u.role.join(", "), BAGIAN: u.bagian, USERNAME: u.username, PASSWORD: "",
-    }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Users");
-    XLSX.writeFile(wb, "Data_User_ATK.xlsx");
-  };
-
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const data = await file.arrayBuffer();
-      const workbook = XLSX.read(data);
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const jsonData = XLSX.utils.sheet_to_json(worksheet) as any[];
-      for (const row of jsonData) {
-        const nip = String(row.NIP || "");
-        const username = String(row.USERNAME || nip || "");
-        if (!username) continue;
-        const roles = String(row.ROLE || "user").split(",").map((r) => r.trim().toLowerCase())
-          .map((r) => { if (r === "pegawai") return "user"; if (r === "verifikator") return "operator"; if (r === "penanggungjawab") return "kasubbag"; return r; })
-          .filter((r) => ["admin", "operator", "user", "kasubbag"].includes(r)) as User["role"];
-        const existing = await db.users.where("username").equals(username).first();
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const userData: any = {
-          nip: nip || (existing?.nip ?? ""),
-          name: row.NAMA || existing?.name || "User Baru",
-          role: roles.length > 0 ? roles : (existing?.role ?? ["user"]),
-          bagian: row["BAGIAN"] || existing?.bagian || "",
-        };
-        if (row.PASSWORD) userData.password_hash = await hashPassword(String(row.PASSWORD));
-        if (existing) {
-          await db.users.update(existing.id!, userData);
-        } else {
-          if (!userData.password_hash) userData.password_hash = await hashPassword("123456");
-          userData.username = username;
-          userData.created_at = new Date().toISOString();
-          await db.users.add(userData as User);
-        }
-      }
-      await alert("Import selesai");
-      loadData();
-    } catch (err) {
-      await alert("Gagal import: " + (err as Error).message);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -205,22 +115,9 @@ export default function Users() {
           <h1 className="text-2xl font-bold tracking-tight">Kelola Pengguna</h1>
           <p className="text-sm text-muted-foreground">Manajemen akun pengguna sistem.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <input type="file" ref={excelInputRef} onChange={handleImport} className="hidden" accept=".xlsx,.xls" />
-          <Button variant="outline" onClick={() => excelInputRef.current?.click()}>
-            <Upload className="mr-2 h-4 w-4" /> Import Excel
-          </Button>
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" /> Export Excel
-          </Button>
-          <Button variant="outline" onClick={handleBackupDb} disabled={backingUp}>
-            <Database className="mr-2 h-4 w-4" />
-            {backingUp ? "Memproses..." : "Backup Database"}
-          </Button>
-          <Button onClick={() => setShowModal(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Tambah Pengguna
-          </Button>
-        </div>
+        <Button onClick={() => setShowModal(true)}>
+          <Plus className="mr-2 h-4 w-4" /> Tambah Pengguna
+        </Button>
       </div>
 
       {/* Table */}

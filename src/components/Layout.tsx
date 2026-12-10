@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation, Link, useMatch, useResolvedPath } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -16,6 +17,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Inbox,
+  Database,
 } from "lucide-react";
 import {
   Sidebar,
@@ -247,6 +249,39 @@ function AppSidebar() {
 
 export default function Layout() {
   const location = useLocation();
+  const { user } = useAuth();
+  const [backingUp, setBackingUp] = useState(false);
+
+  const isAdmin = (user?.role as string[] || []).includes("admin");
+
+  const handleBackupDb = async () => {
+    setBackingUp(true);
+    try {
+      const session = JSON.parse(localStorage.getItem("atk_session") || "null");
+      const token = session?.token || "";
+      const apiBase = import.meta.env.DEV ? "http://localhost:5000/api" : "/api";
+      const res = await fetch(`${apiBase}/admin/backup-db`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Gagal backup" }));
+        alert(err.error || "Gagal backup database");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+      a.href = url;
+      a.download = `backup_si-ismed_${timestamp}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Gagal backup: " + (err as Error).message);
+    } finally {
+      setBackingUp(false);
+    }
+  };
 
   return (
     <SidebarProvider>
@@ -258,9 +293,21 @@ export default function Layout() {
           <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background px-4 print:hidden">
             <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
             <Separator orientation="vertical" className="h-5" />
-            <span className="font-semibold text-sm truncate">
+            <span className="font-semibold text-sm truncate flex-1">
               {location.pathname === "/app" ? "Dashboard" : "SI-ISMED"}
             </span>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBackupDb}
+                disabled={backingUp}
+                className="gap-1.5 print:hidden"
+              >
+                <Database className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{backingUp ? "Memproses..." : "Backup Database"}</span>
+              </Button>
+            )}
           </header>
 
           <main className="flex-1">
