@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { db } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -107,35 +108,37 @@ export default function NewATKRequest() {
     }
   };
 
-  // ── Halaman sukses ──────────────────────────────────────────────────────────
-  if (savedDocNumber) {
-    return (
-      <div className="flex-1 space-y-4 p-4 md:p-5">
-        <div className="flex flex-col items-center justify-center py-16 text-center gap-5 max-w-md mx-auto">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-            <CheckCircle size={36} className="text-green-600" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight">Permohonan Berhasil Disimpan!</h2>
-            <p className="text-sm text-muted-foreground">
-              No. Dokumen:{" "}
-              <span className="font-mono font-bold text-foreground bg-muted px-2 py-0.5 rounded">
-                {savedDocNumber}
-              </span>
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => navigate("/app/atk-requests")}>
-            Kembali ke Daftar
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   // ── Form ────────────────────────────────────────────────────────────────────
   return (
     <div className="flex-1 space-y-4 p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
+
+      {/* ── Modal sukses ── */}
+      {savedDocNumber && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="flex flex-col items-center gap-4 px-8 py-8 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+                <CheckCircle size={36} className="text-green-600" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold text-slate-800">Permohonan Berhasil Disimpan!</h2>
+                <p className="text-sm text-slate-500">No. Dokumen</p>
+                <p className="font-mono font-bold text-slate-800 bg-slate-100 rounded-lg px-3 py-1.5 text-sm">
+                  {savedDocNumber}
+                </p>
+              </div>
+              <Button
+                className="w-full mt-2"
+                onClick={() => navigate("/app/atk-requests")}
+              >
+                Kembali ke Daftar
+              </Button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Buat Permohonan Pengadaan ATK</h1>

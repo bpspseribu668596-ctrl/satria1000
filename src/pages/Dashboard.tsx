@@ -135,14 +135,25 @@ export default function Dashboard() {
   const canDecide = isKasubbag || isAdmin;
   const isPrivilegedRole = isAdmin || isOperator || isKasubbag;
 
-  const verificationWaitStatus = canVerify ? "pending_verification" : "verified";
-  const approvalWaitStatus = canDecide ? "verified" : "pending";
+  // Admin bisa action di semua status yang belum final (pending_verification DAN verified).
+  // Operator hanya pending_verification, Kasubbag hanya verified.
+  const verificationWaitStatuses: string[] = isAdmin
+    ? ["pending_verification", "verified"]
+    : canVerify
+    ? ["pending_verification"]
+    : ["verified"];
 
-  const verificationQueue = verificationRequests.filter(
-    (request) => request.status === verificationWaitStatus,
+  const approvalWaitStatuses: string[] = isAdmin
+    ? ["pending", "verified"]
+    : canDecide
+    ? ["verified"]
+    : ["pending"];
+
+  const verificationQueue = verificationRequests.filter((request) =>
+    verificationWaitStatuses.includes(request.status),
   );
-  const approvalQueue = approvalRequests.filter(
-    (request) => request.status === approvalWaitStatus,
+  const approvalQueue = approvalRequests.filter((request) =>
+    approvalWaitStatuses.includes(request.status),
   );
 
   const myRequests = isPrivilegedRole
@@ -405,7 +416,9 @@ export default function Dashboard() {
             <div className="space-y-1">
               <CardTitle>Verifikasi Permintaan ATK</CardTitle>
               <CardDescription>
-                {canVerify
+                {isAdmin
+                  ? "Daftar permintaan ATK yang menunggu verifikasi atau persetujuan."
+                  : canVerify
                   ? "Daftar permintaan ATK yang menunggu verifikasi Operator."
                   : "Daftar permintaan ATK yang menunggu tindakan Kasubbag."}
               </CardDescription>
@@ -467,7 +480,9 @@ export default function Dashboard() {
             <div className="space-y-1">
               <CardTitle>Verifikasi Pengadaan ATK</CardTitle>
               <CardDescription>
-                {canDecide
+                {isAdmin
+                  ? "Daftar permohonan pengadaan yang menunggu pemeriksaan atau keputusan."
+                  : canDecide
                   ? "Daftar permohonan pengadaan yang menunggu keputusan akhir."
                   : "Daftar permohonan pengadaan yang menunggu pemeriksaan Operator."}
               </CardDescription>

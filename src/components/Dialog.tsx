@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle, HelpCircle, XCircle, X } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -82,7 +83,7 @@ export default function Dialog({ state, onClose }: DialogProps) {
   const handleConfirmLabel = state.confirmLabel ?? (state.type === "confirm" ? "Ya, Lanjutkan" : "OK");
   const handleCancelLabel  = state.cancelLabel  ?? "Batal";
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(null); }}
@@ -151,6 +152,7 @@ export default function Dialog({ state, onClose }: DialogProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

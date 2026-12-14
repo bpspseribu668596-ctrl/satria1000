@@ -78,7 +78,7 @@ export default function MyRequests() {
           <h1 className="text-2xl font-bold tracking-tight">
             {isAdmin ? "Semua Permintaan ATK" : "Permintaan ATK Saya"}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">``
             {isAdmin ? "Daftar seluruh permintaan ATK dari semua pengguna." : "Daftar seluruh permintaan ATK yang telah Anda buat."}
           </p>
         </div>
