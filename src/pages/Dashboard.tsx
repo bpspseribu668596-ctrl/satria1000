@@ -44,14 +44,33 @@ const statusConfig: Record<
   string,
   { label: string; variant: StatusVariant }
 > = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "warning"  },
-  verified:             { label: "Terverifikasi",        variant: "info"     },
-  approved:             { label: "Disetujui",            variant: "success"  },
-  rejected:             { label: "Ditolak",              variant: "danger"   },
-  revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
+  pending_verification: { label: "Menunggu Pemeriksaan Operator", variant: "warning" },
+  verified:             { label: "Menunggu Persetujuan Kasubbag", variant: "info"    },
+  approved:             { label: "Disetujui",                     variant: "success" },
+  rejected:             { label: "Ditolak",                       variant: "danger"  },
+  revision_requested:   { label: "Perlu Revisi",                  variant: "warning" },
 };
 
-function formatDate(value?: string | null) {
+const approvalStatusConfig: Record<
+  string,
+  { label: string; variant: StatusVariant }
+> = {
+  pending:  { label: "Menunggu Pemeriksaan Operator", variant: "warning" },
+  verified: { label: "Menunggu Keputusan Kasubbag",   variant: "info"    },
+  approved: { label: "Disetujui",                     variant: "success" },
+  rejected: { label: "Ditolak",                       variant: "danger"  },
+  revision: { label: "Perlu Revisi",                  variant: "warning" },
+};
+
+function getVerificationBadge(status: string): { label: string; variant: StatusVariant } {
+  if (status === "pending_verification") {
+    return { label: "Menunggu Pemeriksaan Operator", variant: "warning" };
+  }
+  if (status === "verified") {
+    return { label: "Menunggu Persetujuan Kasubbag", variant: "info" };
+  }
+  return statusConfig[status] ?? { label: status, variant: "outline" };
+}function formatDate(value?: string | null) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
@@ -365,29 +384,9 @@ export default function Dashboard() {
                           </div>
                         </div>
                         <Badge
-                          variant={
-                            request.status === "approved"
-                              ? "success"
-                              : request.status === "rejected"
-                                ? "danger"
-                                : request.status === "revision"
-                                  ? "warning"
-                                  : request.status === "verified"
-                                    ? "info"
-                                    : "warning"
-                          }
+                          variant={approvalStatusConfig[request.status]?.variant ?? "outline"}
                         >
-                          {request.status === "pending"
-                            ? "Menunggu Verifikasi"
-                            : request.status === "verified"
-                              ? "Terverifikasi"
-                              : request.status === "approved"
-                                ? "Disetujui"
-                                : request.status === "rejected"
-                                  ? "Ditolak"
-                                  : request.status === "revision"
-                                    ? "Perlu Revisi"
-                                    : request.status}
+                          {approvalStatusConfig[request.status]?.label ?? request.status}
                         </Badge>
                       </button>
                       {index < Math.min(myATKRequests.length, 6) - 1 && <Separator />}
@@ -454,8 +453,8 @@ export default function Dashboard() {
                           </p>
                         </div>
                       </div>
-                      <Badge variant={statusConfig[request.status]?.variant ?? "outline"}>
-                        {statusConfig[request.status]?.label ?? request.status}
+                      <Badge variant={getVerificationBadge(request.status).variant}>
+                        {getVerificationBadge(request.status).label}
                       </Badge>
                     </Link>
                     {index < verificationQueue.length - 1 && <Separator />}
@@ -518,12 +517,8 @@ export default function Dashboard() {
                           </p>
                         </div>
                       </div>
-                      <Badge variant={request.status === "verified" ? "info" : request.status === "pending" ? "warning" : "outline"}>
-                        {request.status === "verified"
-                          ? "Menunggu Keputusan Kasubbag"
-                          : request.status === "pending"
-                            ? "Menunggu Pemeriksaan Operator"
-                            : request.status}
+                      <Badge variant={approvalStatusConfig[request.status]?.variant ?? "outline"}>
+                        {approvalStatusConfig[request.status]?.label ?? request.status}
                       </Badge>
                     </Link>
                     {index < approvalQueue.length - 1 && <Separator />}

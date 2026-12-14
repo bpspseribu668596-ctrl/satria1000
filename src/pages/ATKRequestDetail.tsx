@@ -280,8 +280,8 @@ export default function ATKRequestDetail() {
 
   const statusLabel = (status: string) => {
     const map: Record<string, string> = {
-      pending: "Menunggu Pemeriksaan",
-      verified: "Sudah Diperiksa Operator",
+      pending:  "Menunggu Pemeriksaan Operator",
+      verified: "Menunggu Keputusan Kasubbag",
       approved: "Disetujui",
       rejected: "Ditolak",
       revision: "Perlu Revisi",
@@ -292,11 +292,11 @@ export default function ATKRequestDetail() {
   const statusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-sm font-semibold"><Clock size={15} /> Menunggu Pemeriksaan</span>;
+        return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-sm font-semibold"><Clock size={15} /> Menunggu Pemeriksaan Operator</span>;
       case "revision":
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-100 text-orange-700 rounded-lg text-sm font-semibold"><Edit size={15} /> Perlu Revisi</span>;
       case "verified":
-        return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold"><ClipboardCheck size={15} /> Sudah Diperiksa — Menunggu Kasubbag</span>;
+        return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold"><ClipboardCheck size={15} /> Menunggu Keputusan Kasubbag</span>;
       case "approved":
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-semibold"><CheckCircle size={15} /> Disetujui</span>;
       case "rejected":

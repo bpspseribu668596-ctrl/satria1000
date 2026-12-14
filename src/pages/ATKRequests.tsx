@@ -30,11 +30,11 @@ interface RequestWithItems extends ATKRequest {
 type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<string, { label: string; variant: StatusVariant; icon: React.ElementType }> = {
-  pending:  { label: "Menunggu Pemeriksaan",          variant: "warning",     icon: Clock          },
-  revision: { label: "Perlu Revisi",                  variant: "warning",     icon: Edit           },
-  verified: { label: "Menunggu Kasubbag",             variant: "info",        icon: ClipboardCheck },
-  approved: { label: "Disetujui",                     variant: "success",     icon: CheckCircle    },
-  rejected: { label: "Ditolak",                       variant: "danger",      icon: XCircle        },
+  pending:  { label: "Menunggu Pemeriksaan Operator", variant: "warning", icon: Clock          },
+  revision: { label: "Perlu Revisi",                  variant: "warning", icon: Edit           },
+  verified: { label: "Menunggu Keputusan Kasubbag",   variant: "info",    icon: ClipboardCheck },
+  approved: { label: "Disetujui",                     variant: "success", icon: CheckCircle    },
+  rejected: { label: "Ditolak",                       variant: "danger",  icon: XCircle        },
 };
 
 function formatDate(value?: string | null) {

@@ -13,11 +13,11 @@ import RequestDetailSheet from "../components/RequestDetailSheet";
 type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<string, { label: string; variant: StatusVariant }> = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "warning"  },
-  verified:             { label: "Terverifikasi",        variant: "info"     },
-  approved:             { label: "Disetujui",            variant: "success"  },
-  rejected:             { label: "Ditolak",              variant: "danger"   },
-  revision_requested:   { label: "Perlu Revisi",         variant: "warning"  },
+  pending_verification: { label: "Menunggu Pemeriksaan Operator", variant: "warning" },
+  verified:             { label: "Menunggu Persetujuan Kasubbag", variant: "info"    },
+  approved:             { label: "Disetujui",                     variant: "success" },
+  rejected:             { label: "Ditolak",                       variant: "danger"  },
+  revision_requested:   { label: "Perlu Revisi",                  variant: "warning" },
 };
 
 function formatDate(value?: string | null) {
@@ -78,7 +78,7 @@ export default function MyRequests() {
           <h1 className="text-2xl font-bold tracking-tight">
             {isAdmin ? "Semua Permintaan ATK" : "Permintaan ATK Saya"}
           </h1>
-          <p className="text-sm text-muted-foreground">``
+          <p className="text-sm text-muted-foreground">
             {isAdmin ? "Daftar seluruh permintaan ATK dari semua pengguna." : "Daftar seluruh permintaan ATK yang telah Anda buat."}
           </p>
         </div>

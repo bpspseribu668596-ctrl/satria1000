@@ -15,11 +15,11 @@ import {
 type StatusVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger";
 
 const statusConfig: Record<string, { label: string; variant: StatusVariant; icon: React.ElementType }> = {
-  pending_verification: { label: "Menunggu Verifikasi", variant: "warning",     icon: Clock           },
-  verified:             { label: "Terverifikasi",        variant: "info",        icon: ClipboardCheck  },
-  approved:             { label: "Disetujui",            variant: "success",     icon: CheckCircle     },
-  rejected:             { label: "Ditolak",              variant: "danger",      icon: XCircle         },
-  revision_requested:   { label: "Perlu Revisi",         variant: "warning",     icon: Edit            },
+  pending_verification: { label: "Menunggu Pemeriksaan Operator", variant: "warning", icon: Clock          },
+  verified:             { label: "Menunggu Persetujuan Kasubbag", variant: "info",    icon: ClipboardCheck },
+  approved:             { label: "Disetujui",                     variant: "success", icon: CheckCircle    },
+  rejected:             { label: "Ditolak",                       variant: "danger",  icon: XCircle        },
+  revision_requested:   { label: "Perlu Revisi",                  variant: "warning", icon: Edit           },
 };
 
 interface DailyRequestRow extends Request {
@@ -80,7 +80,7 @@ export default function Verification() {
   const filterTabs = [
     { key: waitFilter, label: waitLabel },
     { key: "all", label: "Semua" },
-    { key: canVerify ? "verified" : "pending_verification", label: canVerify ? "Terverifikasi" : "Menunggu Operator" },
+    { key: canVerify ? "verified" : "pending_verification", label: canVerify ? "Sudah Diperiksa" : "Menunggu Operator" },
     { key: "approved", label: "Disetujui" },
     { key: "rejected", label: "Ditolak" },
   ];
