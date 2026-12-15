@@ -96,7 +96,7 @@ export default function DeliveryDocument() {
       <div className="max-w-[794px] mx-auto my-6 print:my-0">
         <div
           id="delivery-doc"
-          className="bg-white shadow-xl print:shadow-none font-serif text-black"
+          className="bg-white shadow-xl print:shadow-none font-serif text-black flex flex-col box-border"
           style={{ minHeight: "1123px", padding: "40px 48px" }}
         >
           {/* KOP SURAT */}
@@ -190,7 +190,7 @@ export default function DeliveryDocument() {
           </table>
 
           {/* TANGGAL PENYERAHAN DAN TANDA TANGAN */}
-          <div className="delivery-signature-block">
+          <div className="delivery-signature-block mt-auto">
             <p className="text-sm text-right mt-5 mb-8">
               {city}, {formatDate(deliveryDate)}
             </p>
@@ -289,7 +289,8 @@ export default function DeliveryDocument() {
           /* Tinggi otomatis agar dokumen dapat berlanjut ke halaman berikutnya. */
           #delivery-doc {
             position: static !important;
-            display: block !important;
+            display: flex !important;
+            flex-direction: column !important;
             width: 210mm !important;
             height: auto !important;
             min-height: 297mm !important;
@@ -332,8 +333,20 @@ export default function DeliveryDocument() {
           }
 
           .delivery-signature-block {
+            margin-top: auto !important;
+            padding-top: 18mm !important;
             page-break-inside: avoid !important;
             break-inside: avoid-page !important;
+          }
+
+          /* Jaga agar tabel dan area tanda tangan tidak menyusut saat dicetak. */
+          #delivery-doc > table {
+            flex: 0 0 auto !important;
+          }
+
+          .delivery-signature-block > .grid {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
 
           #delivery-doc img {

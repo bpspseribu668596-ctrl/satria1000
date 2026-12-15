@@ -25,6 +25,8 @@ import {
   Sparkles,
   Check,
   Clock,
+  ClipboardCheck,
+  ShieldCheck,
 } from "lucide-react";
 import QRCodeImage from "../components/QRCodeImage";
 
@@ -940,600 +942,387 @@ export default function RequestDetail() {
       {/* ========================================================================= */}
       {/* INTERACTIVE ON-SCREEN CONTENT (DISEMBUNYIKAN SAAT CETAK PDF)              */}
       {/* ========================================================================= */}
-      <div className="print:hidden bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-        {/* Header dengan gradient background */}
-        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 px-6 py-5 text-white">
-          <div className="flex items-center gap-4">
-            {settings?.logo_url && (
-              <img
-                src={settings.logo_url}
-                alt="Logo"
-                className="h-16 w-16 object-contain bg-white rounded-xl p-1 print:h-14 print:w-14"
-              />
-            )}
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold print:text-lg print:text-slate-800">
-                FORMULIR PERMINTAAN ATK
-              </h2>
-              <p className="text-blue-100 print:text-slate-600">
-                {settings?.org_name || "BPS Kepulauan Seribu"}
-              </p>
-              <p className="text-sm text-blue-200 print:text-slate-500 print:text-xs">
-                Tahun Anggaran{" "}
-                {settings?.budget_year || new Date().getFullYear()}
-              </p>
-            </div>
-            <div className="text-right">
-              <div className={canEdit ? "hidden print:block text-2xl font-bold print:text-base print:text-slate-800" : "text-2xl font-bold print:text-base print:text-slate-800"}>
-                {effectiveDocNumber}
-              </div>
-
-              {canEdit && (
-                <div className="print:hidden flex items-center justify-end gap-1 font-mono text-lg sm:text-xl font-bold text-white mb-1">
-                  <span className="text-blue-100 select-none text-base sm:text-lg">{docNumberPrefix}</span>
-                  <input
-                    type="text"
-                    title="Ubah Bulan Nomor Dokumen"
-                    value={docNumberMonth}
-                    onChange={(e) => setDocNumberMonth(e.target.value)}
-                    className="w-12 sm:w-16 text-center bg-white text-blue-900 font-extrabold px-1.5 py-0.5 rounded-lg border-2 border-amber-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-200 outline-none text-base sm:text-lg shadow-md"
-                    placeholder="Bulan"
-                  />
-                  <span className="text-blue-100 select-none text-base sm:text-lg">{docNumberSuffix}</span>
-                </div>
-              )}
-
-              <div className="text-sm text-blue-100 print:text-slate-700 font-medium">
-                Tgl Dokumen: {editDocumentDate ? new Date(editDocumentDate).toLocaleDateString("id-ID") : new Date(request.submission_date).toLocaleDateString("id-ID")}
-              </div>
-              <div className="text-xs text-blue-200 print:text-slate-500">
-                Tgl Buku: {editBookDate ? new Date(editBookDate).toLocaleDateString("id-ID") : new Date(request.submission_date).toLocaleDateString("id-ID")}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Status badge - larger and more prominent */}
-        <div className="px-6 py-4 border-b border-slate-100 print:hidden flex items-center justify-between">
-          <span
-            className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-base font-bold ${statusStyles[request.status] || "bg-gray-100"}`}
+      <div className="print:hidden flex-1 space-y-5 p-4 md:p-5">
+        {/* ── HEADER ── */}
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shrink-0"
           >
-            {request.status === "approved" && <CheckCircle size={20} />}
-            {request.status === "rejected" && <XCircle size={20} />}
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold tracking-tight">Detail Permintaan ATK</h1>
+            <p className="text-sm text-muted-foreground">{effectiveDocNumber}</p>
+          </div>
+          {/* Status badge */}
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-semibold ${statusStyles[request.status] || "bg-gray-100 text-gray-700"}`}>
+            {request.status === "approved" && <CheckCircle size={15} />}
+            {request.status === "rejected" && <XCircle size={15} />}
+            {request.status === "verified" && <ClipboardCheck size={15} />}
+            {request.status === "pending_verification" && <Clock size={15} />}
+            {request.status === "revision_requested" && <Edit size={15} />}
             {statusLabels[request.status] || request.status}
           </span>
+        </div>
+
+        {/* ── PROGRESS BAR ALUR ── */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Alur Permintaan</p>
+          <div className="flex items-center gap-2">
+            {/* Step 1: Pengajuan */}
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center shrink-0">
+                <CheckCircle size={16} className="text-white" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-700">Diajukan</p>
+                <p className="text-[10px] text-slate-400">{requester?.name || effectiveRequester?.name || "-"}</p>
+              </div>
+            </div>
+            <div className={`flex-1 h-1 rounded-full mx-1 ${["verified","approved","rejected"].includes(request.status) ? "bg-blue-400" : "bg-slate-200"}`} />
+            {/* Step 2: Operator */}
+            <div className="flex items-center gap-2">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${["verified","approved","rejected"].includes(request.status) ? "bg-blue-500" : "bg-slate-200"}`}>
+                <ClipboardCheck size={16} className={["verified","approved","rejected"].includes(request.status) ? "text-white" : "text-slate-400"} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-700">Diverifikasi Operator</p>
+                <p className="text-[10px] text-slate-400">
+                  {verifierDisplay ? verifierDisplay.name : (request.status === "pending_verification" || request.status === "revision_requested" ? "Menunggu..." : "-")}
+                </p>
+              </div>
+            </div>
+            <div className={`flex-1 h-1 rounded-full mx-1 ${["approved","rejected"].includes(request.status) ? "bg-green-400" : "bg-slate-200"}`} />
+            {/* Step 3: Kasubbag */}
+            <div className="flex items-center gap-2">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${request.status === "approved" ? "bg-green-500" : request.status === "rejected" ? "bg-red-500" : "bg-slate-200"}`}>
+                <ShieldCheck size={16} className={["approved","rejected"].includes(request.status) ? "text-white" : "text-slate-400"} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-700">Persetujuan Kasubbag</p>
+                <p className="text-[10px] text-slate-400">
+                  {approverDisplay ? approverDisplay.name : (request.status === "verified" ? "Menunggu..." : "-")}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── INFO PERMINTAAN ── */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           {canEdit && (
-            <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
-              Mode Editor Aktif: Anda dapat mengubah Nomor Bulan, Pemohon, Fungsi/Bagian, dan Tanggal SAKTI
-            </span>
+            <div className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-2 rounded-xl font-medium">
+              Mode Editor Aktif — Anda dapat mengubah Nomor Bulan, Pemohon, Fungsi/Bagian, dan Tanggal SAKTI
+            </div>
           )}
-        </div>
-
-        {/* Info grid - with icons and interactive editor for authorized roles */}
-        <div className="px-6 py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 print:px-0 print:gap-2">
-          {/* Card 1: Pemohon */}
-          <div className="bg-gradient-to-br from-blue-50 to-slate-50 border border-slate-200 rounded-xl p-4 print:border-slate-400 print:p-2 print:bg-white flex flex-col justify-between">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Pemohon */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 text-blue-600">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                  </svg>
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    Pemohon
-                  </span>
-                </div>
-                {canEdit && (
-                  <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-medium print:hidden">
-                    Ubah Pemohon
-                  </span>
-                )}
-              </div>
-
+              <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Pemohon</p>
               {canEdit ? (
-                <div className="print:hidden space-y-1">
-                  <select
-                    value={editRequesterId}
-                    onChange={(e) => {
-                      const newId = Number(e.target.value);
-                      setEditRequesterId(newId);
-                      const sel = users.find((u) => u.id === newId);
-                      if (sel && sel.bagian) {
-                        setEditFungsiBagian(sel.bagian);
-                      }
-                      // Auto-match tanda tangan jika pegawai ini sudah memiliki data tanda tangan di bank
-                      const matched = signatureBank.find(
-                        s => (sel && s.userId === sel.id) ||
-                             (sel && s.name.toLowerCase() === sel.name.toLowerCase()) ||
-                             (sel && sel.nip && s.nip === sel.nip)
-                      );
-                      if (matched) {
-                        setEditRequesterSignature(matched.signature);
-                      }
-                    }}
-                    className="w-full text-sm font-semibold text-slate-800 bg-white border border-blue-300 rounded-xl p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  >
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.nip})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="text-[11px] text-blue-600">
-                    NIP: {users.find((u) => u.id === editRequesterId)?.nip || "-"}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className={canEdit ? "hidden print:block" : ""}>
-                <div className="font-bold text-slate-800 text-lg">
-                  {users.find((u) => u.id === editRequesterId)?.name || requester?.name || "Unknown"}
-                </div>
-                <div className="text-slate-500 text-sm">
-                  {users.find((u) => u.id === editRequesterId)?.nip ? `NIP. ${users.find((u) => u.id === editRequesterId)?.nip}` : ""}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Lokasi */}
-          <div className="bg-gradient-to-br from-green-50 to-slate-50 border border-slate-200 rounded-xl p-4 print:border-slate-400 print:p-2 print:bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-green-600 mb-2">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+                <select
+                  value={editRequesterId}
+                  onChange={(e) => {
+                    const newId = Number(e.target.value);
+                    setEditRequesterId(newId);
+                    const sel = users.find((u) => u.id === newId);
+                    if (sel?.bagian) setEditFungsiBagian(sel.bagian);
+                    const matched = signatureBank.find(
+                      s => (sel && s.userId === sel.id) ||
+                           (sel && s.name.toLowerCase() === sel.name.toLowerCase()) ||
+                           (sel && sel.nip && s.nip === sel.nip)
+                    );
+                    if (matched) setEditRequesterSignature(matched.signature);
+                  }}
+                  className="w-full text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <span className="text-xs font-semibold uppercase tracking-wide">
-                  Lokasi Pengajuan
-                </span>
-              </div>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.nip})</option>
+                  ))}
+                </select>
+              ) : (
+                <p className="font-semibold text-slate-800">{effectiveRequester?.name || requester?.name || "Unknown"}</p>
+              )}
+            </div>
+            {/* Fungsi/Bagian */}
+            <div>
+              <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Fungsi / Bagian</p>
               {canEdit ? (
-                <div className="print:hidden">
-                  <input
-                    type="text"
-                    value={editLocation}
-                    onChange={(e) => setEditLocation(e.target.value)}
-                    className="w-full text-sm font-semibold text-slate-800 bg-white border border-green-300 rounded-xl p-2 focus:ring-2 focus:ring-green-500 focus:outline-none"
-                  />
+                <select
+                  value={editFungsiBagian}
+                  onChange={(e) => setEditFungsiBagian(e.target.value)}
+                  className="w-full text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="">-- Pilih Fungsi/Bagian --</option>
+                  {BAGIAN_OPTIONS.map(u => <option key={u} value={u}>{u}</option>)}
+                </select>
+              ) : (
+                <p className="text-sm text-slate-700">{editFungsiBagian || "-"}</p>
+              )}
+            </div>
+            {/* Lokasi */}
+            <div>
+              <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Lokasi</p>
+              {canEdit ? (
+                <input
+                  type="text"
+                  value={editLocation}
+                  onChange={(e) => setEditLocation(e.target.value)}
+                  className="w-full text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              ) : (
+                <p className="text-sm text-slate-700">{editLocation || request.submission_location || "-"}</p>
+              )}
+            </div>
+            {/* Tanggal */}
+            <div>
+              <p className="text-xs text-slate-400 font-semibold uppercase mb-1">Tanggal (SAKTI)</p>
+              {canEdit ? (
+                <div className="space-y-1.5">
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold uppercase block mb-0.5">Tgl Dokumen</label>
+                    <input type="date" value={editDocumentDate} onChange={(e) => setEditDocumentDate(e.target.value)}
+                      className="w-full text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg p-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-purple-700 font-bold uppercase block mb-0.5">Tgl Buku (SAKTI)</label>
+                    <input type="date" value={editBookDate} onChange={(e) => setEditBookDate(e.target.value)}
+                      className="w-full text-xs font-semibold text-slate-800 bg-white border border-purple-300 rounded-lg p-1.5 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+                  </div>
                 </div>
-              ) : null}
-              <div className={canEdit ? "hidden print:block font-bold text-slate-800 text-lg" : "font-bold text-slate-800 text-lg"}>
-                {editLocation || request.submission_location}
-              </div>
+              ) : (
+                <div className="text-sm space-y-0.5">
+                  <p className="text-slate-700">{editDocumentDate ? new Date(editDocumentDate).toLocaleDateString("id-ID") : "-"}</p>
+                  <p className="text-purple-700 font-medium text-xs">Buku: {editBookDate ? new Date(editBookDate).toLocaleDateString("id-ID") : "-"}</p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Card 3: Fungsi/Bagian */}
-          <div className="bg-gradient-to-br from-orange-50 to-slate-50 border border-slate-200 rounded-xl p-4 print:border-slate-400 print:p-2 print:bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 text-orange-600">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                    />
-                  </svg>
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    Fungsi / Bagian
-                  </span>
-                </div>
-                {canEdit && (
-                  <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium print:hidden">
-                    Auto-update
-                  </span>
-                )}
-              </div>
-              {canEdit ? (
-                <div className="print:hidden">
-                  <select
-                    value={editFungsiBagian}
-                    onChange={(e) => setEditFungsiBagian(e.target.value)}
-                    className="w-full text-sm font-semibold text-slate-800 bg-white border border-orange-300 rounded-xl p-2 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                  >
-                    <option value="">-- Pilih Fungsi/Bagian --</option>
-                    {BAGIAN_OPTIONS.map(u => (
-                      <option key={u} value={u}>{u}</option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
-              <div className={canEdit ? "hidden print:block font-bold text-slate-800 text-lg" : "font-bold text-slate-800 text-lg"}>
-                {editFungsiBagian || "-"}
+          {/* Nomor dokumen editor (hanya editor bulan) */}
+          {canEdit && (
+            <div className="pt-3 border-t border-slate-100">
+              <p className="text-xs text-slate-400 font-semibold uppercase mb-2">Nomor Dokumen</p>
+              <div className="flex items-center gap-1 font-mono text-base font-bold text-slate-800">
+                <span className="text-slate-500 select-none">{docNumberPrefix}</span>
+                <input
+                  type="text"
+                  title="Ubah Bulan Nomor Dokumen"
+                  value={docNumberMonth}
+                  onChange={(e) => setDocNumberMonth(e.target.value)}
+                  className="w-14 text-center bg-amber-50 text-amber-900 font-extrabold px-1.5 py-1 rounded-lg border-2 border-amber-300 focus:border-amber-400 focus:outline-none text-sm"
+                  placeholder="Bulan"
+                />
+                <span className="text-slate-500 select-none">{docNumberSuffix}</span>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Card 4: Tanggal Dokumen & Tanggal Buku */}
-          <div className="bg-gradient-to-br from-purple-50 to-slate-50 border border-slate-200 rounded-xl p-4 print:border-slate-400 print:p-2 print:bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 text-purple-600">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    Tanggal (SAKTI)
-                  </span>
-                </div>
-                {canEdit && (
-                  <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-medium print:hidden">
-                    Dokumen & Buku
-                  </span>
-                )}
-              </div>
-              {canEdit ? (
-                <div className="space-y-2 print:hidden">
-                  <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-0.5">
-                      Tgl Dokumen
-                    </label>
-                    <input
-                      type="date"
-                      value={editDocumentDate}
-                      onChange={(e) => setEditDocumentDate(e.target.value)}
-                      className="w-full text-xs font-semibold text-slate-800 bg-white border border-purple-300 rounded-lg p-1.5 focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-0.5">
-                      Tgl Buku (SAKTI)
-                    </label>
-                    <input
-                      type="date"
-                      value={editBookDate}
-                      onChange={(e) => setEditBookDate(e.target.value)}
-                      className="w-full text-xs font-semibold text-slate-800 bg-white border border-purple-300 rounded-lg p-1.5 focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              ) : null}
-              <div className={canEdit ? "hidden print:block text-xs space-y-1" : "text-xs space-y-1"}>
-                <div>
-                  <span className="text-slate-500">Tgl Dokumen: </span>
-                  <span className="font-bold text-slate-800">
-                    {editDocumentDate ? new Date(editDocumentDate).toLocaleDateString("id-ID") : "-"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Tgl Buku: </span>
-                  <span className="font-bold text-purple-700">
-                    {editBookDate ? new Date(editBookDate).toLocaleDateString("id-ID") : "-"}
-                  </span>
-                </div>
-              </div>
-            </div>
+          {/* Tombol cetak */}
+          <div className="pt-3 border-t border-slate-100 flex gap-2">
+            <button onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-xl font-semibold text-sm hover:bg-slate-700">
+              <Printer size={16} /> Cetak PDF
+            </button>
+            {request.status === "approved" && (
+              <button onClick={() => navigate(`/app/request/${request.id}/delivery`)}
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl font-semibold text-sm hover:bg-emerald-700">
+                <PenTool size={16} /> Surat Tanda Terima
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Items table - modern styling */}
-        <div className="px-6 pb-6 print:px-0">
-          <div className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2 print:text-xs">
-            <svg
-              className="w-4 h-4 text-blue-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-              />
-            </svg>
-            Daftar Barang yang Diminta
-          </div>
-          <div className="overflow-hidden rounded-xl border border-slate-200 print:rounded-none">
-            <table className="w-full text-sm print:text-xs">
-              <thead>
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase w-12">
-                    No
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">
-                    Nama Barang
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-slate-600 uppercase w-28">
-                    Jumlah
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase w-28">
-                    Satuan
-                  </th>
-                  {canEdit && <th className="px-4 py-3 w-12 print:hidden"></th>}
-                </tr>
-              </thead>
-              <tbody>
-                {editedItems.map((item, i) => (
-                  <tr
-                    key={i}
-                    className={i % 2 === 0 ? "bg-white" : "bg-slate-50"}
-                  >
-                    <td className="px-4 py-3 text-center font-semibold text-slate-500">
-                      {i + 1}
-                    </td>
-                    <td className="px-4 py-3 text-slate-800 font-medium">
+        {/* ── DAFTAR BARANG (dua kolom: tabel kiri, ringkasan kanan) ── */}
+        <div className="grid w-full grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+          {/* Kiri: Tabel barang */}
+          <section className="w-full space-y-3 overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/40 px-3 py-3">
+            <div className="flex w-full items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <ClipboardCheck size={26} strokeWidth={2.2} />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">Daftar Barang</h2>
+                <p className="text-sm text-slate-600">Barang yang diminta dalam formulir ini.</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {editedItems.map((item, i) => (
+                <div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-base font-extrabold text-blue-800">{i + 1}</span>
+                      <span className="text-base font-bold text-slate-800">Item ke-{i + 1}</span>
+                    </div>
+                    {canEdit && (
+                      <button onClick={() => removeItem(i)}
+                        className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem] sm:items-end">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Nama Barang</label>
                       {canEdit ? (
-                        <button
-                          onClick={() => openItemSelector(i)}
-                          className="w-full text-left px-2 py-1 hover:bg-blue-50 hover:text-blue-700 rounded transition-colors border border-transparent hover:border-blue-200"
-                        >
+                        <button onClick={() => openItemSelector(i)}
+                          className="h-11 w-full rounded-md border border-input bg-white px-3 text-sm text-left shadow-sm hover:bg-blue-50 hover:border-blue-300 transition-colors">
                           {item.name || <span className="text-slate-400">Pilih Barang...</span>}
                         </button>
                       ) : (
-                        item.name
+                        <div className="flex min-h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800">
+                          {item.name}
+                        </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-center font-bold text-blue-600">
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Jumlah</label>
                       {canEdit ? (
-                        <input
-                          type="number"
-                          value={editedItems[i]?.quantity || 0}
-                          onChange={(e) => {
-                            const newItems = [...editedItems];
-                            newItems[i].quantity = Number(e.target.value);
-                            setEditedItems(newItems);
-                          }}
-                          className="w-20 px-2 py-1 border border-blue-300 rounded text-center focus:ring-1 focus:ring-blue-500 outline-none"
-                        />
+                        <input type="number" min={1} value={item.quantity}
+                          onChange={(e) => { const n = [...editedItems]; n[i].quantity = Number(e.target.value); setEditedItems(n); }}
+                          className="h-11 w-full rounded-md border border-input bg-white px-2 text-center text-sm font-bold shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
                       ) : (
-                        item.quantity
+                        <div className="flex h-11 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-800">{item.quantity}</div>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{item.unit}</td>
-                    {canEdit && (
-                      <td className="px-4 py-3 text-center print:hidden">
-                        <button
-                          onClick={() => removeItem(i)}
-                          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Hapus Item"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {canEdit && (
-            <div className="p-3 bg-slate-50 border-t border-slate-100 print:hidden text-center">
-              <button
-                onClick={addItem}
-                className="inline-flex items-center gap-2 px-6 py-2 bg-white border-2 border-dashed border-slate-300 text-slate-500 rounded-xl font-bold hover:border-blue-400 hover:text-blue-600 transition-all text-sm shadow-sm"
-              >
-                <Plus size={16} />
-                Tambah Baris Barang
-              </button>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-bold text-slate-700">Satuan</label>
+                      <div className="flex h-11 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-2 text-sm text-slate-700">{item.unit}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {canEdit && (
+                <button onClick={addItem}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border-2 border-dashed border-slate-300 text-slate-500 rounded-xl font-bold hover:border-blue-400 hover:text-blue-600 transition-all text-sm">
+                  <Plus size={16} /> Tambah Barang
+                </button>
+              )}
             </div>
-          )}
+          </section>
+
+          {/* Kanan: Ringkasan + tanda tangan */}
+          <aside className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
+            {/* Ringkasan */}
+            <div>
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-3 mb-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                  <CheckCircle size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">Ringkasan</h3>
+                  <p className="text-xs text-slate-500">Rincian barang yang diminta.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                <div className="rounded-xl bg-blue-50 px-3 py-3">
+                  <p className="text-xs font-semibold text-blue-700">Jenis barang</p>
+                  <p className="mt-1 text-2xl font-extrabold text-blue-900">{editedItems.length}</p>
+                </div>
+                <div className="rounded-xl bg-indigo-50 px-3 py-3">
+                  <p className="text-xs font-semibold text-indigo-700">Total jumlah</p>
+                  <p className="mt-1 text-2xl font-extrabold text-indigo-900">
+                    {editedItems.reduce((s, it) => s + (Number(it.quantity) || 0), 0)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
+                {editedItems.map((item, idx) => (
+                  <div key={idx} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-extrabold text-indigo-700">{idx + 1}</span>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-bold text-slate-800">{item.name}</p>
+                      <p className="text-xs text-slate-500">Jumlah: <span className="font-semibold text-slate-700">{item.quantity} {item.unit}</span></p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Tanda tangan */}
+            <div className="border-t border-slate-100 pt-4">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Tanda Tangan</p>
+              <div className="flex gap-2">
+                {/* Pemohon */}
+                <div className="flex-1 text-center border border-slate-200 rounded-xl p-2">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1.5">
+                    <span>Pemohon</span>
+                    {isAdmin && (
+                      <button type="button" onClick={() => setShowRequesterSigModal(true)}
+                        className="text-blue-600 hover:text-blue-800 font-bold bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 flex items-center gap-0.5">
+                        <Edit size={10} /> Ubah
+                      </button>
+                    )}
+                  </div>
+                  <div className="h-14 flex items-center justify-center">
+                    {editRequesterSignature ? (
+                      <img src={editRequesterSignature} alt="TTD Pemohon" className="max-h-full max-w-full object-contain" />
+                    ) : <span className="text-slate-300 text-xs">-</span>}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1 mt-1">
+                    <div className="text-[10px] font-semibold text-slate-700 truncate">
+                      {request.requester_notes ? request.requester_notes.split(" (")[0] : (requester?.name || "-")}
+                    </div>
+                  </div>
+                </div>
+                {/* Verifikator */}
+                <div className="flex-1 text-center border border-slate-200 rounded-xl p-2">
+                  <div className="text-[10px] font-semibold text-slate-500 mb-1.5">Operator</div>
+                  <div className="h-14 flex items-center justify-center">
+                    {request.verifier_signature ? (
+                      <img src={request.verifier_signature} alt="TTD Verifikator" className="max-h-full max-w-full object-contain" />
+                    ) : <span className="text-slate-300 text-[10px]">{request.status === "pending_verification" ? "Menunggu" : "-"}</span>}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1 mt-1">
+                    <div className="text-[10px] font-semibold text-slate-700 truncate">
+                      {verifierDisplay ? verifierDisplay.name : "-"}
+                    </div>
+                  </div>
+                </div>
+                {/* Kasubbag */}
+                <div className="flex-1 text-center border border-slate-200 rounded-xl p-2">
+                  <div className="text-[10px] font-semibold text-slate-500 mb-1.5">Kasubbag</div>
+                  <div className="h-14 flex items-center justify-center">
+                    {request.supervisor_signature ? (
+                      <img src={request.supervisor_signature} alt="TTD Kasubbag" className="max-h-full max-w-full object-contain" />
+                    ) : <span className="text-slate-300 text-[10px]">{request.status === "verified" ? "Menunggu" : "-"}</span>}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1 mt-1">
+                    <div className="text-[10px] font-semibold text-slate-700 truncate">
+                      {approverDisplay ? approverDisplay.name : "-"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
 
-        {/* Rejection info */}
+        {/* ── ALASAN PENOLAKAN ── */}
         {request.status === "rejected" && request.rejection_reason && (
-          <div className="mx-6 mb-6 p-4 bg-red-50 border border-red-200 rounded-xl print:bg-white print:border-red-400">
-            <div className="text-sm font-semibold text-red-700 mb-1">
-              Alasan Penolakan:
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-4">
+            <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center shrink-0">
+              <XCircle size={20} className="text-red-600" />
             </div>
-            <p className="text-red-600">{request.rejection_reason}</p>
+            <div>
+              <p className="font-bold text-slate-800 mb-1">Permintaan Ditolak</p>
+              <p className="text-sm text-slate-700">Alasan: <span className="italic">"{request.rejection_reason}"</span></p>
+            </div>
           </div>
         )}
 
-        {/* Signatures section - INLINE for print */}
-        <div className="mx-6 mb-6 pt-6 border-t-2 border-slate-200 print:mx-0">
-          <div className="text-sm font-semibold text-slate-700 mb-4 print:text-xs">
-            Tanda Tangan
-          </div>
-
-          {/* Use flex for inline layout on print */}
-          <div
-            className="flex gap-4 print:gap-2"
-            style={{ display: "flex", flexWrap: "nowrap" }}
-          >
-            {/* Pemohon */}
-            <div
-              className="flex-1 text-center border border-slate-200 rounded-lg p-3 print:p-2 print:border-slate-400"
-              style={{ minWidth: "30%" }}
-            >
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
-                <span>Pemohon</span>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowRequesterSigModal(true)}
-                    className="print:hidden text-[10px] text-blue-600 hover:text-blue-800 font-bold bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded border border-blue-200 flex items-center gap-1 transition-colors"
-                    title="Ubah tanda tangan pemohon (Khusus Admin)"
-                  >
-                    <Edit size={11} />
-                    Ubah TTD
-                  </button>
-                )}
-              </div>
-              <div className="h-20 flex items-center justify-center print:h-16">
-                {editRequesterSignature ? (
-                  <img
-                    src={editRequesterSignature}
-                    alt="TTD Pemohon"
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="text-slate-300 text-xs">-</span>
-                )}
-              </div>
-              <div className="border-t border-slate-200 pt-2 mt-2 print:border-slate-400">
-                {request.requester_notes ? (
-                  (() => {
-                    const match = request.requester_notes.match(
-                      /^(.+?)(?: \((.+?)\))?$/,
-                    );
-                    return (
-                      <>
-                        <div className="font-semibold text-slate-800 text-sm print:text-xs">
-                          {match ? match[1] : request.requester_notes}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {match && match[2] ? match[2] : requester?.nip}
-                        </div>
-                      </>
-                    );
-                  })()
-                ) : (
-                  <>
-                    <div className="font-semibold text-slate-800 text-sm print:text-xs">
-                      {requester?.name}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {requester?.nip}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Verifikator */}
-            <div
-              className="flex-1 text-center border border-slate-200 rounded-lg p-3 print:p-2 print:border-slate-400"
-              style={{ minWidth: "30%" }}
-            >
-              <div className="text-xs font-semibold text-slate-600 mb-2">
-                Verifikator
-              </div>
-              <div className="h-20 flex items-center justify-center print:h-16">
-                {request.verifier_signature ? (
-                  <img
-                    src={request.verifier_signature}
-                    alt="TTD"
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="text-slate-300 text-xs">
-                    {request.status === "pending_verification"
-                      ? "Menunggu"
-                      : "-"}
-                  </span>
-                )}
-              </div>
-              <div className="border-t border-slate-200 pt-2 mt-2 print:border-slate-400">
-                {verifierDisplay ? (
-                  <>
-                    <div className="font-semibold text-slate-800 text-sm print:text-xs">
-                      {verifierDisplay.name}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {verifierDisplay.nip}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-slate-400 text-xs">
-                    Belum diverifikasi
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Penanggung Jawab */}
-            <div
-              className="flex-1 text-center border border-slate-200 rounded-lg p-3 print:p-2 print:border-slate-400"
-              style={{ minWidth: "30%" }}
-            >
-              <div className="text-xs font-semibold text-slate-600 mb-2">
-                Penanggung Jawab
-              </div>
-              <div className="h-20 flex items-center justify-center print:h-16">
-                {request.supervisor_signature ? (
-                  <img
-                    src={request.supervisor_signature}
-                    alt="TTD"
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="text-slate-300 text-xs">
-                    {["pending_verification", "revision_requested"].includes(
-                      request.status,
-                    )
-                      ? "Menunggu"
-                      : request.status === "verified"
-                        ? "Menunggu"
-                        : "-"}
-                  </span>
-                )}
-              </div>
-              <div className="border-t border-slate-200 pt-2 mt-2 print:border-slate-400">
-                {approverDisplay ? (
-                  <>
-                    <div className="font-semibold text-slate-800 text-sm print:text-xs">
-                      {approverDisplay.name}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {approverDisplay.nip}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-slate-400 text-xs">Belum disetujui</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Panel Revisi untuk Pemohon */}
-        {request.status === "revision_requested" &&
-          request.requester_id === user?.id && (
-          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6 space-y-4 print:hidden">
+        {/* ── PANEL REVISI UNTUK PEMOHON ── */}
+        {request.status === "revision_requested" && request.requester_id === user?.id && (
+          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6 space-y-4">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
                 <Edit size={20} className="text-orange-600" />
               </div>
               <div className="flex-1">
                 <h2 className="font-bold text-slate-800 mb-1">Permintaan Perlu Revisi</h2>
-                <p className="text-sm text-slate-600">
-                  Permintaan Anda diminta revisi sebelum dapat diproses lebih lanjut.
-                </p>
+                <p className="text-sm text-slate-600">Permintaan Anda diminta revisi sebelum dapat diproses lebih lanjut.</p>
                 {request.verification_notes && (
                   <div className="mt-3 bg-white border border-orange-200 rounded-xl p-3">
                     <p className="text-xs font-bold text-orange-700 uppercase mb-1">Catatan Revisi</p>
@@ -1542,114 +1331,129 @@ export default function RequestDetail() {
                 )}
               </div>
             </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => navigate(`/app/request/${request.id}/edit`)}
-                className="flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-all"
-              >
-                <Edit size={18} />
-                Revisi & Kirim Ulang
-              </button>
-            </div>
+            <button onClick={() => navigate(`/app/request/${request.id}/edit`)}
+              className="flex items-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-all">
+              <Edit size={18} /> Revisi &amp; Kirim Ulang
+            </button>
           </div>
         )}
 
-        {/* Panel Revisi untuk Pemohon (permohonan pengadaan tidak di sini) */}
-        {request.status === "revision_requested" &&
-          request.requester_id !== user?.id && (
-          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5 flex items-start gap-4 print:hidden">
+        {/* Info menunggu revisi (untuk non-pemohon) */}
+        {request.status === "revision_requested" && request.requester_id !== user?.id && (
+          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5 flex items-start gap-4">
             <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center shrink-0">
               <Clock size={20} className="text-orange-600" />
             </div>
             <div>
               <h2 className="font-bold text-slate-800 mb-1">Menunggu Revisi Pemohon</h2>
-              <p className="text-sm text-slate-600">
-                Permintaan ini sedang direvisi oleh pemohon. Setelah dikirim ulang,
-                proses verifikasi akan diulang dari awal.
-              </p>
+              <p className="text-sm text-slate-600">Permintaan ini sedang direvisi oleh pemohon. Setelah dikirim ulang, proses verifikasi akan diulang dari awal.</p>
             </div>
           </div>
         )}
 
-        {/* Shortcut ke halaman penyerahan */}
-        {request.status === "approved" && (
-          <div className="print:hidden">
-            <button
-              onClick={() => navigate(`/app/request/${request.id}/delivery`)}
-              className="flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm w-full justify-center transition-all"
-            >
-              <PenTool size={18} />
-              Buka &amp; Cetak Surat Tanda Terima
-            </button>
+        {/* ── PANEL AKSI OPERATOR ── */}
+        {canVerify && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                <ClipboardCheck size={20} className="text-white" />
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-800">Verifikasi Operator</h2>
+                <p className="text-xs text-slate-500">Periksa daftar barang, lalu teruskan ke Kasubbag.</p>
+              </div>
+            </div>
+            <div className="flex gap-3 flex-wrap">
+              <button onClick={handleRevision} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <Edit size={18} />}
+                Minta Revisi
+              </button>
+              <button onClick={handleReject} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <XCircle size={18} />}
+                Tolak
+              </button>
+              <button onClick={() => setShowVerifyModal(true)} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <ClipboardCheck size={18} />}
+                Verifikasi &amp; Teruskan ke Kasubbag
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Action buttons - no print */}
-        {(canVerify || canApprove || canEdit) && (
-          <div className="flex flex-wrap gap-3 pt-6 mt-6 border-t border-slate-200 print:hidden">
-            {canVerify && (
-              <>
-                <button
-                  onClick={() => setShowVerifyModal(true)}
-                  disabled={actionLoading}
-                  className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
-                >
-                  <CheckCircle size={20} /> Verifikasi
-                </button>
-                <button
-                  onClick={handleRevision}
-                  disabled={actionLoading}
-                  className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 disabled:opacity-60"
-                >
-                  <Edit size={20} /> Minta Revisi
-                </button>
-              </>
+        {/* Info kasubbag: menunggu operator */}
+        {isSupervisor && request.status === "pending_verification" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-4">
+            <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
+              <Clock size={20} className="text-amber-600" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-800 mb-1">Menunggu Verifikasi Operator</h2>
+              <p className="text-sm text-slate-600">Permintaan ini belum diverifikasi Operator. Setelah operator memverifikasi, Anda dapat memberikan persetujuan akhir.</p>
+            </div>
+          </div>
+        )}
+
+        {/* ── PANEL AKSI KASUBBAG ── */}
+        {canApprove && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+                <ShieldCheck size={20} className="text-white" />
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-800">Persetujuan Kasubbag</h2>
+                <p className="text-xs text-slate-500">Permintaan sudah diverifikasi Operator dan menunggu keputusan Anda.</p>
+              </div>
+            </div>
+            {verifierDisplay && (
+              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
+                <p className="text-xs font-bold text-blue-700 uppercase tracking-wide mb-1">Diverifikasi oleh Operator</p>
+                <p className="text-sm text-blue-800">{verifierDisplay.name} ({verifierDisplay.nip})</p>
+                {request.verification_notes && (() => {
+                  const catatan = request.verification_notes.replace(/^.+?\) - /, "").replace(/^.+?\)$/, "").trim();
+                  return catatan ? <p className="text-sm text-blue-700 italic mt-1">"{catatan}"</p> : null;
+                })()}
+              </div>
             )}
-            {canApprove && (
-              <>
-                <button
-                  onClick={() => setShowApproveModal(true)}
-                  disabled={actionLoading}
-                  className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
-                >
-                  <CheckCircle size={20} /> Setujui
-                </button>
-                <button
-                  onClick={handleRevision}
-                  disabled={actionLoading}
-                  className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 disabled:opacity-60"
-                >
-                  <Edit size={20} /> Minta Revisi
-                </button>
-              </>
-            )}
-            {(canVerify || canApprove) && (
-              <button
-                onClick={handleReject}
-                disabled={actionLoading}
-                className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-semibold hover:bg-red-700 disabled:opacity-60"
-              >
-                <XCircle size={20} /> Tolak
+            <div className="flex gap-3 flex-wrap">
+              <button onClick={handleReject} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <XCircle size={18} />}
+                Tolak
               </button>
-            )}
-            {canEdit && (
-              <button
-                onClick={handleSaveAdmin}
-                disabled={actionLoading}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-60 shadow-lg shadow-blue-100"
-              >
-                <Save size={20} /> Simpan Perubahan Data
+              <button onClick={handleRevision} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <Edit size={18} />}
+                Minta Revisi
               </button>
-            )}
+              <button onClick={() => setShowApproveModal(true)} disabled={actionLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 disabled:opacity-50 transition-all">
+                {actionLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" /> : <CheckCircle size={18} />}
+                Setujui
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── TOMBOL SIMPAN ADMIN ── */}
+        {canEdit && (
+          <div className="flex justify-end">
+            <button onClick={handleSaveAdmin} disabled={actionLoading}
+              className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-60 shadow-lg shadow-blue-100">
+              <Save size={20} /> Simpan Perubahan Data
+            </button>
           </div>
         )}
       </div>
 
       {/* Verify Modal with Name Input */}
       {showVerifyModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 my-8">
-            <h2 className="text-xl font-bold mb-4 text-slate-800">Verifikasi Permintaan</h2>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] overflow-y-auto p-5 sm:p-6 my-auto border border-slate-200 shadow-2xl">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 pb-4 mb-5 border-b border-slate-200">Verifikasi Permintaan</h2>
 
             {/* Pemohon & Tanggal SAKTI editor */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 space-y-3 text-xs">
@@ -1669,7 +1473,7 @@ export default function RequestDetail() {
                     const sel = users.find((u) => u.id === newId);
                     if (sel && sel.bagian) setEditFungsiBagian(sel.bagian);
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                  className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                 >
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -1678,14 +1482,14 @@ export default function RequestDetail() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">Fungsi / Bagian</label>
                   <input
                     type="text"
                     value={editFungsiBagian}
                     onChange={(e) => setEditFungsiBagian(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
                 <div>
@@ -1694,18 +1498,18 @@ export default function RequestDetail() {
                     type="text"
                     value={editLocation}
                     onChange={(e) => setEditLocation(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">Tanggal Dokumen</label>
                   <input
                     type="date"
                     value={editDocumentDate}
                     onChange={(e) => setEditDocumentDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
                 <div>
@@ -1714,13 +1518,13 @@ export default function RequestDetail() {
                     type="date"
                     value={editBookDate}
                     onChange={(e) => setEditBookDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-medium text-purple-900 focus:outline-purple-500"
+                    className="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-medium text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-colors"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">
                   Nama Verifikator <span className="text-red-500">*</span>
@@ -1729,7 +1533,7 @@ export default function RequestDetail() {
                   type="text"
                   value={verifierName}
                   onChange={(e) => setVerifierName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                   required
                 />
               </div>
@@ -1741,7 +1545,7 @@ export default function RequestDetail() {
                   type="text"
                   value={verifierNIP}
                   onChange={(e) => setVerifierNIP(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -1754,7 +1558,7 @@ export default function RequestDetail() {
                 type="text"
                 value={verifierNotes}
                 onChange={(e) => setVerifierNotes(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                 placeholder="Tambahkan catatan verifikasi..."
               />
             </div>
@@ -1763,13 +1567,13 @@ export default function RequestDetail() {
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Tanda Tangan Verifikator
               </label>
-              <div className="border-2 border-dashed border-blue-300 rounded-xl p-2 bg-blue-50">
+              <div className="border border-dashed border-blue-300 rounded-xl p-2.5 bg-blue-50/60">
                 <SignatureCanvas
                   ref={verifierSigRef}
                   penColor="rgb(0, 100, 50)"
                   canvasProps={{
                     className:
-                      "w-full h-32 bg-white rounded-lg cursor-crosshair",
+                      "w-full h-36 bg-white rounded-lg cursor-crosshair border border-slate-100",
                   }}
                 />
               </div>
@@ -1784,14 +1588,14 @@ export default function RequestDetail() {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowVerifyModal(false)}
-                className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600"
+                className="flex-1 py-2.5 border border-slate-300 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Batal
               </button>
               <button
                 onClick={handleVerify}
                 disabled={actionLoading}
-                className="flex-1 py-2.5 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
+                className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
               >
                 Verifikasi Sekarang
               </button>
@@ -1802,9 +1606,9 @@ export default function RequestDetail() {
 
       {/* Approve Modal with Name Input */}
       {showApproveModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 my-8">
-            <h2 className="text-xl font-bold mb-4 text-slate-800">Persetujuan Akhir</h2>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] overflow-y-auto p-5 sm:p-6 my-auto border border-slate-200 shadow-2xl">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 pb-4 mb-5 border-b border-slate-200">Persetujuan Akhir</h2>
 
             {/* Pemohon & Tanggal SAKTI editor */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 space-y-3 text-xs">
@@ -1824,7 +1628,7 @@ export default function RequestDetail() {
                     const sel = users.find((u) => u.id === newId);
                     if (sel && sel.bagian) setEditFungsiBagian(sel.bagian);
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                  className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                 >
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -1833,14 +1637,14 @@ export default function RequestDetail() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">Fungsi / Bagian</label>
                   <input
                     type="text"
                     value={editFungsiBagian}
                     onChange={(e) => setEditFungsiBagian(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
                 <div>
@@ -1849,18 +1653,18 @@ export default function RequestDetail() {
                     type="text"
                     value={editLocation}
                     onChange={(e) => setEditLocation(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">Tanggal Dokumen</label>
                   <input
                     type="date"
                     value={editDocumentDate}
                     onChange={(e) => setEditDocumentDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-blue-500"
+                    className="w-full min-h-10 px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
                 <div>
@@ -1869,13 +1673,13 @@ export default function RequestDetail() {
                     type="date"
                     value={editBookDate}
                     onChange={(e) => setEditBookDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-medium text-purple-900 focus:outline-purple-500"
+                    className="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-medium text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-colors"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">
                   Nama Penanggung Jawab <span className="text-red-500">*</span>
@@ -1884,7 +1688,7 @@ export default function RequestDetail() {
                   type="text"
                   value={approverName}
                   onChange={(e) => setApproverName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                   required
                 />
               </div>
@@ -1896,7 +1700,7 @@ export default function RequestDetail() {
                   type="text"
                   value={approverNIP}
                   onChange={(e) => setApproverNIP(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -1909,7 +1713,7 @@ export default function RequestDetail() {
                 type="text"
                 value={approverNotes}
                 onChange={(e) => setApproverNotes(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-colors"
                 placeholder="Tambahkan catatan persetujuan..."
               />
             </div>
@@ -1918,13 +1722,13 @@ export default function RequestDetail() {
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Tanda Tangan Penanggung Jawab
               </label>
-              <div className="border-2 border-dashed border-green-300 rounded-xl p-2 bg-green-50">
+              <div className="border border-dashed border-emerald-300 rounded-xl p-2.5 bg-emerald-50/60">
                 <SignatureCanvas
                   ref={supervisorSigRef}
                   penColor="rgb(0, 80, 160)"
                   canvasProps={{
                     className:
-                      "w-full h-32 bg-white rounded-lg cursor-crosshair",
+                      "w-full h-36 bg-white rounded-lg cursor-crosshair border border-slate-100",
                   }}
                 />
               </div>
@@ -1939,14 +1743,14 @@ export default function RequestDetail() {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowApproveModal(false)}
-                className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600"
+                className="flex-1 py-2.5 border border-slate-300 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Batal
               </button>
               <button
                 onClick={handleApprove}
                 disabled={actionLoading}
-                className="flex-1 py-2.5 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 disabled:opacity-60"
+                className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
               >
                 Setujui Sekarang
               </button>
@@ -1956,8 +1760,8 @@ export default function RequestDetail() {
       )}
       {/* Item Selection Modal */}
       {showItemModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col overflow-hidden border border-slate-200 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-2xl">
               <h3 className="font-bold text-slate-800 flex items-center gap-2 text-lg">
                 <Search size={22} className="text-blue-500" />
@@ -2028,8 +1832,8 @@ export default function RequestDetail() {
 
       {/* Modal Bank & Ubah Tanda Tangan Pemohon (Khusus Role Admin) */}
       {showRequesterSigModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl p-6 border border-slate-200 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl p-5 sm:p-6 border border-slate-200 flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Header Modal */}
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
               <div>
@@ -2245,7 +2049,7 @@ export default function RequestDetail() {
                     <button
                       type="button"
                       onClick={() => setShowRequesterSigModal(false)}
-                      className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600 text-sm hover:bg-slate-50"
+                      className="flex-1 py-2.5 border border-slate-300 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-sm hover:bg-slate-50"
                     >
                       Batal
                     </button>
@@ -2313,8 +2117,8 @@ export default function RequestDetail() {
       )}
       {/* ══ MODAL TANDA TANGAN PENYERAHAN ══ */}
       {showDeliveryModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto overscroll-contain print:hidden">
+          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] shadow-2xl overflow-y-auto border border-slate-200">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
               <div>
                 <h3 className="font-bold text-slate-800">Tanda Tangan Penyerahan</h3>
