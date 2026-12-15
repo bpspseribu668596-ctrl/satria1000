@@ -3,9 +3,10 @@ import { db, type TransferKeluarItem, type ATKItem } from "../lib/db";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
-import { Upload, Download, Trash2, Plus, Save, ArrowLeft, FileText, FileSpreadsheet, Building2, Search, X } from "lucide-react";
+import { Upload, Download, Trash2, Plus, Save, ArrowLeft, FileText, FileSpreadsheet, Home, Search, X, PackagePlus, CheckCircle } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import Dialog from "../components/Dialog";
+import { Card, CardContent } from "@/components/ui/card";
 
 
 type ItemRow = Omit<TransferKeluarItem, "id" | "transfer_id">;
@@ -287,8 +288,6 @@ export default function NewTransferKeluar() {
     }
   };
 
-  const totalAmount = items.reduce((sum, item) => sum + item.total, 0);
-
   const formatCurrency = (num: number) => {
     return new Intl.NumberFormat("id-ID", {
       minimumFractionDigits: 0,
@@ -296,250 +295,196 @@ export default function NewTransferKeluar() {
     }).format(num);
   };
 
+  const selectedItems = items.filter((item) => item.item_name.trim() && Number(item.quantity) > 0);
+  const totalQuantity = selectedItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const totalAmount = selectedItems.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+
   return (
-    <div className="flex-1 space-y-6 p-4 md:p-6">
+    <div className="min-w-0 w-full max-w-full flex-1 space-y-4 overflow-x-hidden p-4 md:p-5">
       <Dialog state={dialogState} onClose={closeDialog} />
-      <div className="flex items-center gap-4 mb-2">
-        <button onClick={() => navigate("/app/transfer-keluar")} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">
-          <ArrowLeft size={24} />
-        </button>
-        <h1 className="text-2xl font-bold text-slate-800"> Input Transfer Keluar </h1>
+
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => navigate("/app/transfer-keluar")} className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800">
+            <ArrowLeft size={20} />
+          </button>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Input Transfer Keluar</h1>
+        </div>
+        <p className="pl-11 text-sm text-muted-foreground">Isi detail dokumen, rincian barang keluar, dan unggah dokumen BAST.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
-            <div className="p-2 bg-orange-50 text-orange-600 rounded-lg"> <FileText size={20} /> </div>
-            <h2 className="text-lg font-bold text-slate-800"> Detail Dokumen BAST & Tanggal SAKTI </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-400 tracking-widest mb-2"> Nomor BAST <span className="text-red-500">*</span> </label>
-              <input type="text" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-xl transition-all font-bold text-slate-800" placeholder="BAST-TK-001" required />
-            </div>
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-400 tracking-widest mb-2"> Satker Penerima <span className="text-red-500">*</span> </label>
-              <div className="relative">
-                <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input type="text" value={destinationSatker} onChange={(e) => setDestinationSatker(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-xl transition-all font-bold text-slate-800" placeholder="Contoh: BPS Kabupaten X..." required />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-400 tracking-widest mb-2">
-                Tanggal Dokumen (BAST) <span className="text-red-500">*</span>
-              </label>
-              <input type="date" value={documentDate} onChange={(e) => setDocumentDate(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-xl transition-all font-bold text-slate-800" required />
-            </div>
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-400 tracking-widest mb-2 flex items-center justify-between">
-                <span>Tanggal Buku (SAKTI)</span>
-                <span className="text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-bold">SAKTI</span>
-              </label>
-              <input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-xl transition-all font-bold text-slate-800" required />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm border-l-4 border-l-green-500">
-           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-50 text-green-600 rounded-lg"> <FileSpreadsheet size={20} /> </div>
-              <div>
-                <h2 className="text-lg font-bold text-slate-800"> Import Data Excel </h2>
-                <p className="text-xs text-slate-500 font-medium"> Unggah rincian barang dari file Excel </p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => excelInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 shadow-md">
-                <Upload size={18} /> Import Excel
-              </button>
-              <button type="button" onClick={downloadTemplate} className="flex items-center gap-2 px-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50">
-                <Download size={18} /> Template
-              </button>
-              <input ref={excelInputRef} type="file" accept=".xlsx,.xls" onChange={handleExcelImport} className="hidden" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-          <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-800"> Rincian Barang Keluar </h2>
-            <button type="button" onClick={addRow} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 text-sm shadow-md transition-all active:scale-95">
-              <Plus size={16} /> Tambah Item
-            </button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50/80">
-                <tr className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
-                  <th className="px-4 py-4 w-12 text-center">No</th>
-                  <th className="px-4 py-4 text-left">Nama Barang</th>
-                  <th className="px-4 py-4 text-center w-28">Jumlah</th>
-                  <th className="px-4 py-4 text-center w-28">Satuan</th>
-                  <th className="px-4 py-4 text-right w-44">Estimasi Harga</th>
-                  <th className="px-4 py-4 text-right w-44">Subtotal</th>
-                  <th className="px-4 py-4 w-12"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {items.map((item, index) => (
-                  <tr key={index} className="hover:bg-blue-50/30 transition-colors">
-                    <td className="px-4 py-3 text-sm text-slate-400 font-mono text-center">{index + 1}</td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => openItemSelector(index)}
-                        className="w-full px-4 py-2 bg-white border-2 border-slate-100 hover:border-blue-400 focus:border-blue-500 rounded-xl text-sm font-bold text-slate-800 text-left transition-all"
-                      >
-                        {item.item_name || <span className="text-slate-400">Pilih dari Master...</span>}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, "quantity", parseInt(e.target.value) || 0)}
-                        className="w-full px-4 py-2 bg-white border-2 border-slate-100 focus:border-blue-500 rounded-xl text-sm font-black text-center text-slate-800" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input type="text" value={item.unit} readOnly
-                        className="w-full px-4 py-2 bg-slate-50 border-2 border-transparent rounded-xl text-sm font-bold text-center text-slate-500 uppercase cursor-not-allowed" placeholder="pcs" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input type="number" min="0" value={item.unit_price} onChange={(e) => updateItem(index, "unit_price", parseInt(e.target.value) || 0)}
-                        className="w-full px-4 py-2 bg-white border-2 border-slate-100 focus:border-blue-500 rounded-xl text-sm font-black text-right text-slate-800" />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="text-sm font-black text-slate-900 pr-2">Rp {formatCurrency(item.total)}</span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <button type="button" onClick={() => removeRow(index)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors" disabled={items.length === 1}>
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="bg-slate-50 border-t-2 border-slate-200">
-                <tr>
-                  <td colSpan={5} className="px-4 py-6 text-right text-xs font-black text-slate-400 uppercase tracking-widest"> Total Transfer: </td>
-                  <td className="px-4 py-6 text-right text-2xl font-black text-blue-600"> Rp {formatCurrency(totalAmount)} </td>
-                  <td></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4"> Upload Dokumen BAST <span className="text-red-500">*</span> </h2>
-            <div onClick={() => bastInputRef.current?.click()} className="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center cursor-pointer hover:bg-blue-50 hover:border-blue-400 transition-all group">
-              <div className="p-3 bg-slate-50 text-slate-400 rounded-full w-fit mx-auto mb-3 group-hover:bg-white transition-colors">
-                <Upload size={24} />
-              </div>
-              <p className="text-sm font-bold text-slate-600"> {bastFile ? bastFile.name : "Klik untuk unggah BAST (PDF/Gambar)"} </p>
-              <input ref={bastInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBastFile(e.target.files?.[0] || null)} className="hidden" required />
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4"> Catatan </h2>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-2xl transition-all text-sm font-medium" rows={5} placeholder="Tambahkan catatan jika diperlukan..." />
-          </div>
-        </div>
-
-        <div className="flex gap-4 items-center justify-end pt-6">
-          <button type="button" onClick={() => navigate("/app/transfer-keluar")} className="px-8 py-3.5 text-sm font-bold text-slate-400 hover:text-slate-600"> Batal </button>
-          <button type="submit" disabled={saving} className="flex items-center gap-3 px-10 py-3.5 bg-blue-600 text-white rounded-2xl font-black text-sm hover:bg-blue-700 shadow-xl shadow-blue-100 transition-all active:scale-95 disabled:opacity-50">
-            {saving ? <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" /> : <Save size={18} />}
-            {saving ? "Menyimpan..." : "Simpan Data"}
-          </button>
-        </div>
-      </form>
-
-      {/* Item Selection Modal */}
-      {showItemModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-100 text-blue-600 rounded-2xl">
-                  <Search size={24} />
-                </div>
+      <Card className="min-w-0 w-full max-w-full overflow-hidden">
+        <CardContent className="min-w-0 max-w-full overflow-hidden pt-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Detail Dokumen */}
+            <section className="min-w-0 space-y-4">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><FileText size={21} /></div>
                 <div>
-                  <h3 className="text-xl font-black text-slate-800 tracking-tight"> Pilih Master ATK </h3>
-                  <p className="text-sm text-slate-500 font-medium"> Pilih barang untuk Transfer Keluar </p>
+                  <h2 className="text-base font-extrabold text-slate-900">Detail Dokumen BAST & Tanggal SAKTI</h2>
+                  <p className="text-xs text-slate-500">Lengkapi identitas dokumen transfer keluar.</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowItemModal(false)}
-                className="p-3 hover:bg-slate-200 text-slate-400 hover:text-slate-600 rounded-2xl transition-all"
-              >
-                <X size={24} />
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="min-w-0">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Nomor BAST <span className="text-red-500">*</span></label>
+                  <input type="text" value={documentNumber} onChange={(e) => setDocumentNumber(e.target.value)} placeholder="BAST-TK-001" required className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div className="min-w-0">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Satker Penerima <span className="text-red-500">*</span></label>
+                  <div className="relative">
+                    <Home className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                    <input type="text" value={destinationSatker} onChange={(e) => setDestinationSatker(e.target.value)} placeholder="Contoh: BPS Kabupaten X" required className="h-10 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Tanggal Dokumen (BAST) <span className="text-red-500">*</span></label>
+                  <input type="date" value={documentDate} onChange={(e) => setDocumentDate(e.target.value)} required className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div className="min-w-0">
+                  <label className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600"><span>Tanggal Buku (SAKTI)</span><span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">SAKTI</span></label>
+                  <input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} required className="h-10 w-full rounded-xl border border-indigo-200 px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                </div>
+              </div>
+            </section>
+
+            {/* Import Excel */}
+            <section className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-700"><FileSpreadsheet size={21} /></div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-slate-800">Import Data Excel</h2>
+                  <p className="text-xs text-slate-500">Unggah rincian barang dari file Excel atau unduh template.</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button type="button" onClick={() => excelInputRef.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-lg bg-green-600 px-3 text-xs font-bold text-white transition-colors hover:bg-green-700"><Upload size={15} />Import Excel</button>
+                <button type="button" onClick={downloadTemplate} className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"><Download size={15} />Template</button>
+                <input ref={excelInputRef} type="file" accept=".xlsx,.xls" onChange={handleExcelImport} className="hidden" />
+              </div>
+            </section>
+
+            {/* Rincian Barang dan Ringkasan */}
+            <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+              <section className="w-full min-w-0 space-y-3 overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/40 px-2 py-2 sm:px-3 sm:py-3">
+                <div className="flex min-w-0 w-full flex-col items-start gap-3">
+                  <div className="flex min-w-0 w-full items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm"><PackagePlus size={26} strokeWidth={2.2} /></div>
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-extrabold text-slate-900">Daftar Rincian Barang Keluar</h2>
+                      <p className="mt-0.5 text-sm text-slate-600">Pilih barang yang akan dikeluarkan, tentukan jumlah, dan masukkan estimasi harga.</p>
+                    </div>
+                  </div>
+                  <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-white px-3 py-1.5 text-sm font-bold text-blue-800">{selectedItems.length} barang diinput</span>
+                </div>
+
+                <div className="min-w-0 w-full space-y-3">
+                  {items.map((item, index) => (
+                    <div key={index} className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+                      <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100 text-sm font-extrabold text-blue-800">{index + 1}</span>
+                          <span className="text-sm font-bold text-slate-800">Barang ke-{index + 1}</span>
+                        </div>
+                        <button type="button" onClick={() => removeRow(index)} disabled={items.length === 1} aria-label={`Hapus barang ke-${index + 1}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={17} /><span>Hapus</span></button>
+                      </div>
+
+                      <div className="grid min-w-0 grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,3fr)_minmax(180px,1fr)] lg:items-stretch">
+                        <div className="grid min-w-0 grid-cols-2 grid-rows-[auto_auto] items-end gap-x-2.5 gap-y-2">
+                          <button type="button" onClick={() => openItemSelector(index)} className={`col-span-2 flex min-h-[48px] w-full min-w-0 items-center gap-2.5 rounded-lg border-2 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 ${item.item_name ? "border-green-300 bg-green-50 hover:bg-green-100" : "border-blue-300 bg-blue-50 hover:border-blue-500 hover:bg-blue-100"}`}>
+                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${item.item_name ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}>{item.item_name ? <CheckCircle size={18} /> : <Search size={18} />}</span>
+                            <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase leading-3 tracking-wide text-slate-600">{item.item_name ? "Barang terpilih" : "Pilih nama barang"}</span><span className={`mt-0.5 block break-words text-xs font-bold leading-tight ${item.item_name ? "text-green-900" : "text-blue-800"}`}>{item.item_name || "Tekan di sini untuk memilih barang"}</span></span>
+                            <span className="shrink-0 text-[10px] font-bold text-blue-700">{item.item_name ? "Ubah" : "Pilih"} ›</span>
+                          </button>
+                          <div className="min-w-0"><label className="mb-0 block text-[10px] font-bold leading-3 text-slate-700">Jumlah</label><input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, "quantity", parseInt(e.target.value) || 0)} className="h-9 w-full rounded-lg border-2 border-slate-300 px-2 text-center text-xs font-bold text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></div>
+                          <div className="min-w-0"><label className="mb-0 block text-[10px] font-bold leading-3 text-slate-700">Satuan</label><div className="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700">{item.unit || "—"}</div></div>
+                        </div>
+                        <div className="grid min-w-0 grid-cols-1 grid-rows-2 gap-2">
+                          <div className="min-w-0"><label className="mb-0 block text-[10px] font-bold leading-3 text-slate-700">Estimasi Harga Satuan (Rp)</label><input type="number" min="0" value={item.unit_price} onChange={(e) => updateItem(index, "unit_price", parseInt(e.target.value) || 0)} className="h-9 w-full min-w-0 rounded-lg border-2 border-slate-300 px-2.5 text-right text-xs font-bold text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></div>
+                          <div className="min-w-0"><label className="mb-0 block text-[10px] font-bold leading-3 text-slate-700">Subtotal</label><div className="flex h-9 min-w-0 items-center justify-end rounded-lg border border-slate-100 bg-slate-50 px-2.5"><span className="min-w-0 break-words text-right text-[11px] font-extrabold leading-tight text-slate-900">Rp {formatCurrency(item.total)}</span></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button type="button" onClick={addRow} className="flex min-h-[50px] w-full min-w-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-400 bg-white px-4 py-3 text-sm font-extrabold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"><Plus size={20} strokeWidth={2.5} />Tambah Barang Lain</button>
+              </section>
+
+              <aside className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><FileText size={22} /></div>
+                  <div className="min-w-0"><h3 className="text-base font-extrabold text-slate-900">Ringkasan Transfer Keluar</h3><p className="text-xs text-slate-500">Periksa kembali rincian barang yang akan ditransfer keluar.</p></div>
+                </div>
+                <div className="mb-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-blue-50 px-3 py-4"><p className="text-xs font-semibold text-blue-700">Jenis barang</p><p className="mt-1 text-2xl font-extrabold text-blue-900">{selectedItems.length}</p></div>
+                  <div className="rounded-xl bg-indigo-50 px-3 py-4"><p className="text-xs font-semibold text-indigo-700">Total jumlah</p><p className="mt-1 text-2xl font-extrabold text-indigo-900">{formatCurrency(totalQuantity)}</p></div>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col space-y-2">
+                  <p className="text-sm font-bold text-slate-700">Barang yang dikeluarkan</p>
+                  {selectedItems.length === 0 ? (
+                    <div className="flex min-h-[112px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-5 text-center"><span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600"><PackagePlus size={18} /></span><p className="text-sm font-semibold text-slate-600">Belum ada barang dipilih</p><p className="mt-1 text-xs text-slate-400">Pilih barang yang akan dikeluarkan untuk melihat rincian di sini.</p></div>
+                  ) : (
+                    <div className="flex min-h-[120px] min-w-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+                      {items.map((item, index) => item.item_name.trim() && item.quantity > 0 ? (
+                        <div key={`${item.item_name}-${index}`} className="flex min-h-[68px] min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-extrabold text-indigo-700">{index + 1}</span><div className="min-w-0"><p className="break-words text-sm font-bold text-slate-800">{item.item_name}</p><p className="mt-1 text-xs text-slate-500">{formatCurrency(item.quantity)} {item.unit} × Rp {formatCurrency(item.unit_price)}</p></div></div>
+                          <span className="shrink-0 text-right text-xs font-extrabold text-slate-800">Rp {formatCurrency(item.total)}</span>
+                        </div>
+                      ) : null)}
+                    </div>
+                  )}
+                </div>
+                <div className="mt-4 rounded-xl bg-blue-50 p-3"><p className="text-xs font-semibold text-blue-700">Total Transfer Keluar</p><p className="mt-1 break-words text-xl font-extrabold text-blue-900">Rp {formatCurrency(totalAmount)}</p></div>
+              </aside>
+            </div>
+
+            {/* Dokumen BAST dan Catatan */}
+            <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+              <section className="min-w-0 space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Upload Dokumen BAST <span className="text-red-500">*</span></label>
+                <button type="button" onClick={() => bastInputRef.current?.click()} className="flex min-h-[150px] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center transition-colors hover:border-blue-400 hover:bg-blue-50">
+                  <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Upload size={24} /></span>
+                  <span className="break-all text-sm font-bold text-slate-700">{bastFile ? bastFile.name : "Pilih file dokumen BAST"}</span>
+                  <span className="mt-1 text-xs text-slate-500">PDF, JPG, JPEG, PNG</span>
+                </button>
+                <input ref={bastInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setBastFile(e.target.files?.[0] || null)} className="hidden" required />
+              </section>
+              <section className="min-w-0 space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Catatan Tambahan</label>
+                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={5} placeholder="Tambahkan catatan jika diperlukan..." className="min-h-[150px] w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+              </section>
+            </div>
+
+            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => navigate("/app/transfer-keluar")} className="min-h-11 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50">Batal</button>
+              <button type="submit" disabled={saving} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                {saving ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Save size={18} />}
+                {saving ? "Menyimpan..." : "Simpan Transfer Keluar"}
               </button>
             </div>
+          </form>
+        </CardContent>
+      </Card>
 
-            {/* Search Bar */}
-            <div className="p-6 bg-white border-b border-slate-50">
-              <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input
-                  autoFocus
-                  type="text"
-                  placeholder="Cari nama barang atau kode barang..."
-                  className="w-full pl-12 pr-6 py-4 bg-slate-50 border-2 border-transparent focus:bg-white focus:border-blue-500 rounded-2xl transition-all outline-none text-slate-700 font-bold"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
+      {/* Modal Pilih Master ATK */}
+      {showItemModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 p-5">
+              <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Search size={21} /></div><div><h3 className="text-lg font-bold text-slate-800">Pilih Master ATK</h3><p className="text-xs text-slate-500">Pilih barang untuk Transfer Keluar.</p></div></div>
+              <button type="button" onClick={() => setShowItemModal(false)} className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100"><X size={22} /></button>
             </div>
-
-            {/* List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50/30 font-sans">
-              {masterItems
-                .filter(i =>
-                  i.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                  (i.item_code && i.item_code.toLowerCase().includes(searchQuery.toLowerCase()))
-                )
-                .map((atk) => (
-                  <button
-                    key={atk.id}
-                    type="button"
-                    onClick={() => selectItem(atk)}
-                    className="w-full flex items-center justify-between p-5 bg-white hover:bg-blue-50 rounded-2xl text-left transition-all border border-slate-100 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-100/50 group"
-                  >
-                    <div className="flex-1">
-                      <div className="font-black text-slate-800 group-hover:text-blue-700 text-lg mb-1 leading-tight">
-                        {atk.name}
-                      </div>
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-black uppercase rounded-md"> {atk.item_code || "TANPA KODE"} </span>
-                        <span className="text-xs text-slate-400 font-bold"> • Satuan: {atk.unit} </span>
-                        <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black rounded-full">
-                          Stok Tersedia: {new Intl.NumberFormat("id-ID").format(atk.stock)} {atk.unit}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="p-2 bg-slate-50 text-slate-300 group-hover:bg-white group-hover:text-blue-500 rounded-xl transition-all">
-                      <Plus size={20} />
-                    </div>
-                  </button>
-                ))}
-
-              {masterItems.filter(i =>
-                i.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (i.item_code && i.item_code.toLowerCase().includes(searchQuery.toLowerCase()))
-              ).length === 0 && (
-                <div className="text-center py-16">
-                  <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-dashed border-slate-200">
-                    <Search size={32} className="text-slate-300" />
-                  </div>
-                  <p className="font-bold text-slate-400">Barang tidak ditemukan atau stok kosong</p>
-                  <p className="text-xs text-slate-400 mt-1">Hanya barang yang memiliki sisa stok &gt; 0 yang dapat ditransfer keluar</p>
-                </div>
+            <div className="border-b border-slate-100 p-4"><div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={19} /><input autoFocus type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari nama barang atau kode barang..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none focus:ring-2 focus:ring-blue-500" /></div></div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {masterItems.filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()) || (i.item_code && i.item_code.toLowerCase().includes(searchQuery.toLowerCase()))).map((atk) => (
+                <button key={atk.id} type="button" onClick={() => selectItem(atk)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50">
+                  <div className="min-w-0"><p className="break-words text-sm font-bold text-slate-800">{atk.name}</p><p className="mt-1 text-xs text-slate-500">{atk.item_code || "TANPA KODE"} · Satuan: {atk.unit} · Stok tersedia: {new Intl.NumberFormat("id-ID").format(atk.stock)} {atk.unit}</p></div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><Plus size={19} /></span>
+                </button>
+              ))}
+              {masterItems.filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()) || (i.item_code && i.item_code.toLowerCase().includes(searchQuery.toLowerCase()))).length === 0 && (
+                <div className="py-10 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Search size={26} /></div><p className="text-sm font-bold text-slate-600">Barang tidak ditemukan atau stok kosong</p><p className="mt-1 text-xs text-slate-400">Hanya barang dengan sisa stok lebih dari 0 yang dapat ditransfer keluar.</p></div>
               )}
             </div>
           </div>
